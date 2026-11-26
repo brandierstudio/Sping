@@ -1,0 +1,111 @@
+/* Sprig — a restrained, flavour-tinted optical glass specification slab.
+   CSS backdrop blur + layered specular edges, not a simulated WebGL lens. */
+.sprig-spec-glass {
+  --spec-rim: rgba(255,255,255,.84);
+  --spec-rule: color-mix(in srgb, var(--spec-ink) 13%, transparent);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: min(100%, 300px);
+  margin-top: clamp(14px, 2.2vh, 26px);
+  padding: 13px 15px 12px;
+  border: 1px solid var(--spec-rim);
+  border-radius: 21px;
+  color: var(--spec-ink);
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.73), rgba(255,255,255,.25) 48%, rgba(255,255,255,.42)),
+    color-mix(in srgb, var(--spec-surface) 48%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.95),
+    inset 0 -1px 1px color-mix(in srgb, var(--spec-tint) 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--spec-ink) 7%, transparent),
+    0 8px 24px color-mix(in srgb, var(--spec-ink) 9%, transparent);
+  transition: background-color .35s ease, border-color .35s ease, box-shadow .35s ease, color .35s ease;
+  pointer-events: none;
+}
+.sprig-spec-glass::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(255,255,255,.62), transparent 54%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--spec-tint) 15%, transparent), transparent 57%);
+}
+.sprig-spec-glass[data-night="true"] {
+  --spec-rim: rgba(255,255,255,.22);
+  --spec-rule: rgba(255,255,255,.14);
+  background: linear-gradient(145deg, rgba(255,255,255,.12), transparent 60%),
+    color-mix(in srgb, var(--spec-surface) 81%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.22),
+    inset 0 -1px 1px color-mix(in srgb, var(--spec-tint) 24%, transparent),
+    0 8px 30px rgba(0,0,0,.22);
+}
+.sprig-spec-glass[data-night="true"]::before {
+  background: radial-gradient(ellipse at 0% 0%, rgba(255,255,255,.09), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--spec-tint) 18%, transparent), transparent 62%);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sprig-spec-glass {
+    -webkit-backdrop-filter: blur(17px) saturate(135%);
+    backdrop-filter: blur(17px) saturate(135%);
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.43), rgba(255,255,255,.10) 50%, rgba(255,255,255,.28)),
+      color-mix(in srgb, var(--spec-surface) 29%, transparent);
+  }
+  .sprig-spec-glass[data-night="true"] {
+    background: linear-gradient(145deg, rgba(255,255,255,.12), transparent 60%),
+      color-mix(in srgb, var(--spec-surface) 61%, transparent);
+  }
+}
+.sprig-spec-glass__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--spec-muted);
+}
+.sprig-spec-glass__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--spec-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spec-tint) 16%, transparent);
+  flex: none;
+}
+.sprig-spec-glass__index { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sprig-spec-glass__notes { margin: 7px 0 11px; font-size: 13px; font-weight: 550; line-height: 1.35; text-wrap: pretty; }
+.sprig-spec-glass__metrics, .sprig-spec-glass__compact { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sprig-spec-glass__metrics > div { min-width: 0; border-top: 1px solid var(--spec-rule); padding: 8px 0 6px; }
+.sprig-spec-glass__metrics > div:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--spec-rule); }
+.sprig-spec-glass dt { color: var(--spec-muted); font-size: 10px; font-weight: 500; line-height: 1.2; }
+.sprig-spec-glass dd { margin: 3px 0 0; font-size: 19px; font-weight: 650; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sprig-spec-glass dd small { font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.sprig-spec-glass dd.sprig-spec-glass__text { font-size: 13px; letter-spacing: 0; line-height: 1.3; }
+.sprig-spec-glass__compact { display: none; }
+.sprig-spec-glass__full, .sprig-spec-glass__compact { animation: sprig-spec-reveal .32s ease both; }
+@keyframes sprig-spec-reveal { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (min-height: 660px) {
+  .sprig-spec-glass { pointer-events: auto; }
+  .sprig-spec-glass:hover { box-shadow: inset 0 1px 2px rgba(255,255,255,.85), 0 0 0 1px color-mix(in srgb, var(--spec-tint) 20%, transparent), 0 12px 30px color-mix(in srgb, var(--spec-ink) 13%, transparent); }
+}
+/* Small screens/short desktop: a compact two-metric strip; do not compete with the can or gauge. */
+@media (max-width: 1023px), (max-height: 659px) {
+  .sprig-spec-glass { margin-top: 10px; width: min(100%, 180px); padding: 8px 10px; border-radius: 14px; }
+  .sprig-spec-glass__full { display: none; }
+  .sprig-spec-glass__compact { display: grid; }
+  .sprig-spec-glass__compact > div + div { border-left: 1px solid var(--spec-rule); padding-left: 9px; }
+  .sprig-spec-glass dt { font-size: 9px; }
+  .sprig-spec-glass dd { font-size: 13px; letter-spacing: -.01em; margin-top: 2px; }
+  .sprig-spec-glass { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprig-spec-glass, .sprig-spec-glass__full, .sprig-spec-glass__compact { animation: none; transition: none; }
+}

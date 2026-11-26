@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { PRODUCT_MAP } from '../../data/products';
+import { ProductSpecifications } from './ProductSpecifications';
 import { useExperienceStore } from '../../store/experienceStore';
 
 interface ProductHeadingProps {
@@ -56,6 +57,7 @@ export const ProductHeading: React.FC<ProductHeadingProps> = ({ headingRef }) =>
       >
         {product.subtitle}
       </p>
+      <ProductSpecifications />
     </motion.section>
   );
 };
