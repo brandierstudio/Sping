@@ -39,6 +39,7 @@ export interface CanPhysicsState {
   entryImpactArmed: boolean;
   entryPrevBottomDist: number;
   entrySettleElapsed: number;
+  entryElapsed: number;
 }
 
 export const REST_CAN_Y = 0.08;
@@ -46,13 +47,13 @@ export const REST_CAN_Y = 0.08;
  * Hero entry poise height: positions the 2.52-unit tall can cleanly ABOVE the water surface
  * (waterLevel = -0.42 -> bottom rim at ~+1.16, visibly suspended at upper hero stage before drop).
  */
-export const ENTRY_ABOVE_WATER_Y = 2.48;
+export const ENTRY_ABOVE_WATER_Y = 2.20;
 /**
  * Gravity in scene units/s²: a 330ml can (0.146m tall) is 2.52 scene units tall (~17.26 units/m).
  * Physical 9.81 m/s² scaled to ~0.11x slow-motion commercial cinematography yields ~17.5 units/s²,
  * giving a weighty ~0.50–0.56s downward drop into water impact with zero artificial upward pre-drop.
  */
-export const ENTRY_GRAVITY_UNITS = 17.5;
+export const ENTRY_GRAVITY_UNITS = 12.8;
 
 export function createCanPhysicsState(): CanPhysicsState {
   return {
@@ -89,6 +90,7 @@ export function createCanPhysicsState(): CanPhysicsState {
     entryImpactArmed: false,
     entryPrevBottomDist: 2.0,
     entrySettleElapsed: 0,
+    entryElapsed: 0,
   };
 }
 
@@ -120,6 +122,9 @@ export function prepareEntryAboveWater(state: CanPhysicsState): void {
   state.entryImpactArmed = false;
   state.entryPrevBottomDist = ENTRY_ABOVE_WATER_Y - 1.26 - -0.42;
   state.entrySettleElapsed = 0;
+  state.entryElapsed = 0;
+  state.isDragging = false;
+  state.dragSpeed = 0;
 }
 
 /**
@@ -131,8 +136,9 @@ export function releaseEntryDrop(state: CanPhysicsState, initialBottomDistance: 
   state.entryPrevBottomDist = Math.max(0.05, initialBottomDistance);
   state.entrySettleElapsed = 0;
   // Immediate slight downward velocity so there is zero hang or upward drift
-  state.velPosY = -0.85;
-  state.velRotZ = -0.12;
+  state.entryElapsed = 0;
+  state.velPosY = -0.65;
+  state.velRotZ = -0.40;
   state.velRotX = -0.05;
   state.velRotY = 0.24;
 }
@@ -144,6 +150,13 @@ export function restoreCanonicalIdlePose(state: CanPhysicsState): void {
   state.entryPhase = 'none';
   state.entryImpactArmed = false;
   state.entrySettleElapsed = 0;
+  state.entryElapsed = 0;
+  state.isDragging = false;
+  state.dragSpeed = 0;
+  state.targetPosX = 0;
+  state.targetPosY = REST_CAN_Y;
+  state.targetRotX = 0.05;
+  state.targetRotY = -0.14;
 
   state.transitionActive = false;
   state.transitionY = 0;
@@ -193,15 +206,15 @@ export function detectEntryImpact(
     state.entrySettleElapsed = 0;
     // Apply water entry drag impulse while preserving real downward plunge momentum
     state.velPosY = Math.max(-5.2, state.velPosY * 0.56);
-    state.velRotZ += 1.05;
-    state.velRotX -= 0.22;
+    state.velRotZ += 2.25;
+    state.velRotX -= 0.26;
   }
 
   state.entryPrevBottomDist = distance;
   return impacted;
 }
 
-export function stepCanPhysics(
+function stepCanPhysicsSubstep(
   state: CanPhysicsState,
   time: number,
   dt: number,
@@ -219,6 +232,12 @@ export function stepCanPhysics(
 
   // 2. Physical gravity free-fall downward into liquid
   if (state.entryPhase === 'falling') {
+    state.entryElapsed += clampedDt;
+    // Recover even when a missed contact sample, GPU pause or invalid pose prevented impact.
+    if (state.entryElapsed > 1.45 || !Number.isFinite(state.posY) || state.posY < REST_CAN_Y - 2.0) {
+      restoreCanonicalIdlePose(state);
+      return { waterDisturbance: 0, shakeEnergy: 0, entrySettledJustNow: true };
+    }
     state.velPosY -= ENTRY_GRAVITY_UNITS * clampedDt;
     state.posY += state.velPosY * clampedDt;
     state.rotZ += state.velRotZ * clampedDt;
@@ -229,8 +248,8 @@ export function stepCanPhysics(
   }
 
   // 3. Buoyant settling after water impact OR normal interactive spring-damper floating
-  const k = state.entryPhase === 'settling' ? params.springStiffness * 1.15 : params.springStiffness;
-  const c = state.entryPhase === 'settling' ? params.damping * 0.92 : params.damping;
+  const k = state.entryPhase === 'settling' ? params.springStiffness * 0.68 : params.springStiffness;
+  const c = state.entryPhase === 'settling' ? params.damping * 0.64 : params.damping;
 
   const idleBob = reducedMotion
     ? 0
@@ -270,7 +289,7 @@ export function stepCanPhysics(
   if (state.entryPhase === 'settling') {
     state.entrySettleElapsed += clampedDt;
     // Allow natural settling to continue after HUD becomes interactive (~0.62s post-impact)
-    if (state.entrySettleElapsed >= 0.62) {
+    if (state.entrySettleElapsed >= 0.95) {
       state.entryPhase = 'none';
       entrySettledJustNow = true;
     }
@@ -289,4 +308,16 @@ export function stepCanPhysics(
   );
 
   return { waterDisturbance: Math.min(1.5, motionMag), shakeEnergy, entrySettledJustNow };
+}
+
+/** Bounded substeps preserve wall-clock motion at low frame rates without unstable springs. */
+export function stepCanPhysics(state: CanPhysicsState, time: number, dt: number, reducedMotion: boolean, params: CanPhysicsParams = CAN_PHYSICS_DEFAULTS): { waterDisturbance: number; shakeEnergy: number; entrySettledJustNow: boolean } {
+  const elapsed = Math.min(0.16, Math.max(0, Number.isFinite(dt) ? dt : 0));
+  const steps = Math.max(1, Math.ceil(elapsed / 0.016));
+  let result = { waterDisturbance: 0, shakeEnergy: 0, entrySettledJustNow: false };
+  for (let i = 0; i < steps; i++) {
+    const next = stepCanPhysicsSubstep(state, time - elapsed + (i + 1) * elapsed / steps, elapsed / steps, reducedMotion, params);
+    result = { waterDisturbance: Math.max(result.waterDisturbance, next.waterDisturbance), shakeEnergy: Math.max(result.shakeEnergy, next.shakeEnergy), entrySettledJustNow: result.entrySettledJustNow || next.entrySettledJustNow };
+  }
+  return result;
 }

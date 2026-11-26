@@ -323,8 +323,9 @@ export function useIntroController({
 
     clearWatchdog();
     watchdogRef.current = window.setTimeout(() => {
-      finishIntro(false);
-    }, 3800);
+      // A missed animation callback must never leave the product poised above water.
+      finishIntro(true);
+    }, 5500);
 
     if (reducedMotion) {
       finishIntro(true);

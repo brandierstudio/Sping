@@ -8,7 +8,6 @@ import { FlavourSelector } from './components/interface/FlavourSelector';
 import { Navbar } from './components/interface/Navbar';
 import { ProductDescription } from './components/interface/ProductDescription';
 import { ProductHeading } from './components/interface/ProductHeading';
-import { ProductSpecifications } from './components/interface/ProductSpecifications';
 import { StockistsOverlay } from './components/interface/StockistsOverlay';
 import { UtilityControls } from './components/interface/UtilityControls';
 import { CanOpening, type IntroStageBridge } from './components/intro/CanOpening';
@@ -184,7 +183,6 @@ export default function App() {
           {/* Layer 20-25: Clean editorial HUD inside hero stage */}
           <Navbar bagButtonRef={bagButtonRef} />
           <ProductHeading headingRef={heroHeadingRef} />
-          <ProductSpecifications />
           <FlavorDial />
           <UtilityControls />
           <ProductDescription />

@@ -105,14 +105,14 @@ export function createSodaCan(
   // Crisp, opaque printed metal ink (never chrome or bleached white) with subtle moisture micro-relief
   const labelMaterial = new THREE.MeshPhysicalMaterial({
     map: initialLabel,
-    color: new THREE.Color('#F7F7F7'),
+    color: new THREE.Color('#FFFFFF'),
     normalMap: condNormal,
     normalScale: new THREE.Vector2(0.24, 0.24),
     roughnessMap: condRoughness,
-    roughness: 0.44,
-    metalness: 0.14,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.28,
+    roughness: 0.39,
+    metalness: 0.08,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.24,
     clearcoatNormalMap: condNormal,
     clearcoatNormalScale: new THREE.Vector2(0.18, 0.18),
     envMapIntensity: 0.72,
@@ -122,11 +122,11 @@ export function createSodaCan(
   const brushedAluminiumMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#CDD1D6'),
     metalness: 0.96,
-    roughness: 0.25,
+    roughness: 0.34,
     roughnessMap: brushedRough,
     normalMap: brushedNormal,
     normalScale: new THREE.Vector2(0.07, 0.07),
-    anisotropy: isSoftwareGl ? 0 : 0.72,
+    anisotropy: isSoftwareGl ? 0 : 0.45,
     anisotropyRotation: Math.PI * 0.5,
     clearcoat: 0.2,
     clearcoatRoughness: 0.18,
@@ -137,7 +137,7 @@ export function createSodaCan(
   const polishedRimMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#DCE0E5'),
     metalness: 0.97,
-    roughness: 0.16,
+    roughness: 0.23,
     clearcoat: 0.22,
     clearcoatRoughness: 0.12,
     envMapIntensity: 1.08,
@@ -608,8 +608,8 @@ export function createSodaCan(
     let minY = Infinity;
     const rimY = -halfHeight + 0.02;
     const sampleR = bodyRadius * 0.82;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
       _rimLocal.set(Math.cos(a) * sampleR, rimY, Math.sin(a) * sampleR);
       _rimWorld.copy(_rimLocal).applyMatrix4(spinGroup.matrixWorld);
       if (_rimWorld.y < minY) {

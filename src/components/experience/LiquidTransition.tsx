@@ -7,6 +7,8 @@ export interface LiquidCurtainController {
   progress: number; // 0 = uncovered, 1 = full viewport cover
   flavour: FlavourId;
   active: boolean;
+  sceneFrame?: HTMLCanvasElement;
+  sceneVersion?: number;
 }
 
 interface LiquidTransitionProps {
@@ -39,6 +41,8 @@ const FRAG_SRC = /* glsl */ `
   uniform vec3 uDeepColor;
   uniform vec3 uHighlightColor;
   uniform vec3 uSpeckColor;
+  uniform sampler2D uScene;
+  uniform float uSceneAvailable;
 
   varying vec2 vUv;
 
@@ -76,9 +80,10 @@ const FRAG_SRC = /* glsl */ `
     float n1 = fbm(vec2(uv.x * 2.1 - time * 0.24, time * 0.28));
     float n2 = fbm(vec2(uv.x * 4.6 + n1 * 0.65 + time * 0.36, time * 0.38));
     float midMotion = sin(clamp(progress, 0.0, 1.0) * 3.14159265);
-    float subtleTilt = (uv.x - 0.5) * 0.065 * midMotion;
-    float swell = midMotion * 0.068 + 0.014;
-    return mix(-0.14, 1.15, progress) + subtleTilt + (n1 - 0.5) * swell * 1.25 + (n2 - 0.5) * 0.022;
+    float subtleTilt = (uv.x - 0.5) * 0.11 * midMotion;
+    float swell = midMotion * 0.145 + 0.012;
+    float broadSurge = sin(uv.x * 4.2 - time * 1.5) * midMotion * 0.037;
+    return mix(-0.20, 1.22, progress) + subtleTilt + broadSurge + (n1 - 0.5) * swell * 1.25 + (n2 - 0.5) * 0.036;
   }
 
   // Fine high-speed backlit micro-effervescence (pinpoint glints only, never circle outlines)
@@ -99,7 +104,7 @@ const FRAG_SRC = /* glsl */ `
         vec2 d = f - offset;
         float radius = mix(0.032, 0.085, fract(rnd * 19.7));
         float glint = exp(-pow(length(d - vec2(-radius * 0.32, radius * 0.32)) / (radius * 0.52), 2.0));
-        float core = smoothstep(radius, radius * 0.2, length(d)) * 0.18;
+        float core = (1.0 - smoothstep(radius * 0.2, radius, length(d))) * 0.18;
         acc += (glint * 0.72 + core) * (layer == 0 ? 0.58 : 0.38);
       }
     }
@@ -135,6 +140,14 @@ const FRAG_SRC = /* glsl */ `
     bodyCol = mix(bodyCol, uLiquidColor, 0.32);
     bodyCol += uHighlightColor * (caustic + centerGlow * (0.45 + 0.55 * transmittance.r));
 
+    // Refract the real captured scene near the moving meniscus, with a stable
+    // bounded optical displacement. The deep cover remains opaque during commit.
+    vec2 flowOffset = vec2(flow1 - 0.5, flow2 - 0.5) * 0.058;
+    vec2 sceneUv = clamp(vUv + flowOffset * exp(-depth * 3.0), vec2(0.004), vec2(0.996));
+    vec4 refracted = texture2D(uScene, sceneUv);
+    float sceneWeight = uSceneAvailable * refracted.a * exp(-depth * 5.0) * 0.52 * (1.0 - smoothstep(0.72, 0.97, uProgress));
+    bodyCol = mix(bodyCol, refracted.rgb * transmittance + uLiquidColor * (1.0 - transmittance), sceneWeight);
+
     // Optical backlit specular meniscus sheen right along the leading liquid crest
     float slope = (liquidFront(vUv + vec2(0.008, 0.0), uProgress, uTime) - front) * 14.0;
     float rimGlint = exp(-pow((boundary - 0.012) * 52.0, 2.0)) * (0.48 + 0.52 * clamp(1.0 - abs(slope), 0.0, 1.0));
@@ -156,6 +169,7 @@ const FRAG_SRC = /* glsl */ `
     float finalAlpha = mask * mix(edgeOpacity, 1.0, coverBoost);
 
     gl_FragColor = vec4(bodyCol, clamp(finalAlpha, 0.0, 1.0));
+    #include <colorspace_fragment>
   }
 `;
 
@@ -177,6 +191,10 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
     let geometry: THREE.PlaneGeometry | null = null;
     let scene: THREE.Scene | null = null;
     let camera: THREE.OrthographicCamera | null = null;
+    const emptyScene = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+    emptyScene.needsUpdate = true;
+    let sceneTexture: THREE.CanvasTexture | null = null;
+    let lastSceneVersion = -1;
 
     const uLiquidColor = new THREE.Color('#BC416E');
     const uDeepColor = new THREE.Color('#7A1F43');
@@ -216,6 +234,8 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
           uDeepColor: { value: uDeepColor },
           uHighlightColor: { value: uHighlightColor },
           uSpeckColor: { value: uSpeckColor },
+          uScene: { value: emptyScene },
+          uSceneAvailable: { value: 0 },
         },
       });
       const mesh = new THREE.Mesh(geometry, material);
@@ -281,12 +301,25 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
         uDeepColor.set(product.liquidDeep);
         uHighlightColor.set(product.liquidHighlight);
         uSpeckColor.set(product.ink);
+        if (state.sceneFrame && state.sceneVersion !== lastSceneVersion) {
+          if (!sceneTexture || sceneTexture.image !== state.sceneFrame) {
+            sceneTexture?.dispose();
+            sceneTexture = new THREE.CanvasTexture(state.sceneFrame);
+            sceneTexture.colorSpace = THREE.SRGBColorSpace;
+            sceneTexture.minFilter = THREE.LinearFilter;
+            sceneTexture.generateMipmaps = false;
+          }
+          sceneTexture.needsUpdate = true;
+          material.uniforms.uScene.value = sceneTexture;
+          lastSceneVersion = state.sceneVersion ?? -1;
+        }
+        material.uniforms.uSceneAvailable.value = state.sceneFrame && sceneTexture ? 1 : 0;
         material.uniforms.uProgress.value = state.progress;
         material.uniforms.uTime.value = now * 0.001;
         renderer.render(scene, camera);
       } else if (fallbackCtx) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
         fallbackCtx.clearRect(0, 0, w, h);
         const topY = h * (1 - state.progress * 1.15);
         const grad = fallbackCtx.createLinearGradient(0, Math.max(0, topY), 0, h);
@@ -294,7 +327,14 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
         grad.addColorStop(0.28, product.liquid);
         grad.addColorStop(1, product.liquidDeep);
         fallbackCtx.fillStyle = grad;
-        fallbackCtx.fillRect(0, topY, w, h - topY + 20);
+        fallbackCtx.beginPath();
+        fallbackCtx.moveTo(0, h + 2);
+        fallbackCtx.lineTo(0, topY);
+        const amplitude = Math.sin(Math.PI * state.progress) * h * 0.035;
+        fallbackCtx.bezierCurveTo(w * .27, topY - amplitude, w * .62, topY + amplitude, w, topY - amplitude * .3);
+        fallbackCtx.lineTo(w, h + 2);
+        fallbackCtx.closePath();
+        fallbackCtx.fill();
       }
 
       rafId = requestAnimationFrame(draw);
@@ -306,6 +346,8 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      sceneTexture?.dispose();
+      emptyScene.dispose();
       if (geometry) geometry.dispose();
       if (material) material.dispose();
       if (renderer) {

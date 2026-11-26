@@ -6,7 +6,7 @@ import { PRODUCT_MAP } from '../../data/products';
 import { audioEngine, createEmptyMusicBands } from '../../hooks/useAudio';
 import { detectDevicePerformance } from '../../hooks/useDevicePerformance';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { CAN_PHYSICS_DEFAULTS, TRANSITION_TIMING } from '../../lib/animation';
+import { CAN_PHYSICS_DEFAULTS } from '../../lib/animation';
 import { disposeScene } from '../../lib/disposeScene';
 import { useCartStore } from '../../store/cartStore';
 import { useExperienceStore } from '../../store/experienceStore';
@@ -294,6 +294,16 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       },
       resetLid: () => {
         const eng = engineRef.current;
+        eng.timeline?.kill();
+        eng.timeline = null;
+        eng.queuedFlavour = null;
+        eng.plungeArmed = false;
+        curtainRef.current.active = false;
+        curtainRef.current.progress = 0;
+        const st = useExperienceStore.getState();
+        st.setPendingFlavour(null);
+        st.setTransitionStage('idle');
+        st.setIsTransitioning(false);
         eng.entryCallbacks = null;
         eng.plungeArmed = false;
         eng.lidRig?.setFlavour(eng.currentRenderedFlavour, eng.maxAnisotropy);
@@ -328,18 +338,20 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       const eng = engineRef.current;
       const store = useExperienceStore.getState();
 
+      if (store.introVisible) return;
       if (targetFlavour === eng.currentRenderedFlavour && !store.isTransitioning) {
         return;
       }
 
-      if (eng.timeline && eng.timeline.isActive()) {
+      if (eng.timeline || eng.entryCallbacks) {
         eng.queuedFlavour = targetFlavour;
         store.setPendingFlavour(targetFlavour);
         return;
       }
 
       // Reduced-motion direct transition without heavy plunge
-      if (eng.reducedMotion) {
+      if (eng.reducedMotion || !eng.webglReady) {
+        restoreCanonicalIdlePose(eng.physics);
         eng.currentRenderedFlavour = targetFlavour;
         eng.canRig?.setFlavour(targetFlavour, eng.maxAnisotropy);
         eng.canRig?.setLidOpened(false);
@@ -369,6 +381,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       curtainRef.current.active = true;
       curtainRef.current.progress = 0;
 
+      restoreCanonicalIdlePose(eng.physics);
+      store.setIsDraggingCan(false);
       eng.physics.transitionActive = true;
       eng.physics.transitionY = 0;
       eng.physics.transitionRotZ = 0;
@@ -377,158 +391,112 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       eng.plungeArmed = false;
       eng.prevBottomDelta = 2.0;
 
-      const tl = gsap.timeline({
-        onComplete: () => {
-          eng.physics.transitionActive = false;
-          eng.physics.transitionY = 0;
-          eng.physics.transitionRotZ = 0;
-          eng.physics.transitionRotX = 0;
-          eng.physics.transitionRotY = 0;
-          eng.plungeArmed = false;
-          curtainRef.current.active = false;
-          curtainRef.current.progress = 0;
-          eng.bubbles?.setIntensity(0);
-          eng.timeline = null;
-
-          const nextQueued = eng.queuedFlavour;
-          eng.queuedFlavour = null;
-          useExperienceStore.getState().setPendingFlavour(null);
-
-          if (nextQueued && nextQueued !== eng.currentRenderedFlavour) {
-            runFlavourTransition(nextQueued);
-          } else {
-            useExperienceStore.getState().setTransitionStage('idle');
-            useExperienceStore.getState().setIsTransitioning(false);
-          }
-        },
-      });
-
+      // The curtain owns only the outgoing pose and overlay. The incoming product uses
+      // the exact same gravity / contact / buoyancy controller as the intro.
+      const tl = gsap.timeline({ paused: true });
       eng.timeline = tl;
+      const finish = (recover = false) => {
+        if (eng.timeline !== tl) return;
+        eng.timeline = null;
+        tl.kill();
+        eng.entryCallbacks = null;
+        eng.plungeArmed = false;
+        curtainRef.current.active = false;
+        curtainRef.current.progress = 0;
+        eng.bubbles?.setIntensity(0);
+        if (recover || eng.physics.entryPhase !== 'none') restoreCanonicalIdlePose(eng.physics);
+        eng.physics.transitionActive = false;
+        eng.physics.transitionY = 0;
+        eng.physics.transitionRotX = 0;
+        eng.physics.transitionRotY = 0;
+        eng.physics.transitionRotZ = 0;
+        const st = useExperienceStore.getState();
+        eng.queuedFlavour = null;
+        st.setPendingFlavour(null);
+        st.setTransitionStage('idle');
+        st.setIsTransitioning(false);
+        st.setUiVisible(true);
+        if (!st.introVisible && st.activeFlavour !== eng.currentRenderedFlavour) {
+          runFlavourTransition(st.activeFlavour);
+        }
+      };
 
-      // 0.00 - 0.22s: Old can submerges downward into liquid
-      tl.to(
-        eng.physics,
-        {
-          transitionY: -1.75,
-          transitionRotZ: 0.16,
-          duration: TRANSITION_TIMING.submergeDuration,
-          ease: 'power2.in',
-          onStart: () => {
-            eng.liquid?.triggerImpact(0, 0, 0.58);
-            eng.bubbles?.setIntensity(0.95);
-            if (soundOn()) audioEngine.playBubbles(0.75);
-          },
+      // Sink the outgoing can, then rise into a fully occluding, refractive liquid cover.
+      tl.to(eng.physics, {
+        transitionY: -1.75, transitionRotZ: 0.16, duration: 0.26, ease: 'power2.in',
+        onStart: () => {
+          eng.liquid?.triggerImpact(0, 0, 0.58);
+          eng.bubbles?.setIntensity(0.8);
+          if (soundOn()) audioEngine.playBubbles(0.65);
         },
-        0,
-      );
-
-      // 0.16 - 0.61s: Continuous optical GLSL fluid curtain rises from bottom
-      tl.to(
-        curtainRef.current,
-        {
-          progress: 1.0,
-          duration: TRANSITION_TIMING.liquidRiseDuration,
-          ease: 'power2.inOut',
-          onStart: () => {
-            useExperienceStore.getState().setTransitionStage('liquidCover');
-            if (soundOn()) audioEngine.playLiquidCover();
-          },
+      }, 0);
+      tl.to(curtainRef.current, {
+        progress: 1, duration: 0.62, ease: 'power2.inOut',
+        onStart: () => {
+          useExperienceStore.getState().setTransitionStage('liquidCover');
+          if (soundOn()) audioEngine.playLiquidCover();
         },
-        0.16,
-      );
+      }, 0.12);
 
-      // 0.63s: Fully obscured — swap textures, botanicals, ice tint, lighting, UI theme, and After Hours track
-      tl.call(
-        () => {
-          useExperienceStore.getState().setTransitionStage('switchTheme');
-          eng.currentRenderedFlavour = targetFlavour;
-          eng.canRig?.setFlavour(targetFlavour, eng.maxAnisotropy);
-          // Subsequent unopened flavor cans retain their canonical sealed lid
-          eng.canRig?.setLidOpened(false);
-          eng.lidRig?.setFlavour(targetFlavour, eng.maxAnisotropy);
-          eng.liquid?.setTargetFlavour(targetFlavour);
-          eng.splash?.setFlavour(targetFlavour);
-          eng.bubbles?.setTargetFlavour(targetFlavour);
-          eng.botanicals?.setFlavour(targetFlavour);
-          eng.iceCubes?.setTargetFlavour(targetFlavour);
-          eng.lighting?.setTargetFlavour(targetFlavour);
-          useExperienceStore.getState().setDisplayedFlavour(targetFlavour);
-          void audioEngine.switchAfterHoursFlavour(targetFlavour);
-
-          eng.physics.transitionY = 3.85;
-          eng.physics.transitionRotZ = -0.58;
-          eng.physics.transitionRotX = 0.22;
-          eng.physics.transitionRotY = -1.15;
-          eng.plungeArmed = true;
-          eng.prevBottomDelta = 2.6;
-        },
-        undefined,
-        0.63,
-      );
-
-      // 0.84 - 1.32s: Liquid curtain retreats to reveal calm new-flavour scene before drop
-      tl.to(
-        curtainRef.current,
-        {
-          progress: 0.0,
-          duration: TRANSITION_TIMING.revealDuration,
-          ease: 'power3.out',
-          onStart: () => {
-            useExperienceStore.getState().setTransitionStage('revealNewProduct');
-          },
-        },
-        0.84,
-      );
-
-      // 1.12 - 1.54s: Tilted new can plunges from above into the water surface
-      tl.to(
-        eng.physics,
-        {
-          transitionY: -0.44,
-          transitionRotZ: -0.34,
-          transitionRotX: 0.12,
-          transitionRotY: -0.08,
-          duration: 0.42,
-          ease: 'power2.in',
-        },
-        1.12,
-      );
-
-      tl.call(
-        () => {
-          if (eng.plungeArmed) {
-            eng.plungeArmed = false;
-            firePlungeImpact(eng.physics.posX, eng.physics.posZ, eng.physics.transitionRotZ);
-          }
-        },
-        undefined,
-        1.54,
-      );
-
-      // 1.56 - 2.38s: Buoyant spring-elastic rebound back to upright floating poise & crisp UI reveal
-      tl.to(
-        eng.physics,
-        {
-          transitionY: 0,
-          transitionRotZ: 0,
-          transitionRotX: 0,
-          transitionRotY: 0,
-          duration: 0.82,
-          ease: 'elastic.out(0.85, 0.46)',
-          onStart: () => {
+      // Commit only under complete cover; set the incoming pose before revealing it.
+      tl.call(() => {
+        if (eng.timeline !== tl) return;
+        useExperienceStore.getState().setTransitionStage('switchTheme');
+        eng.currentRenderedFlavour = targetFlavour;
+        eng.canRig?.setFlavour(targetFlavour, eng.maxAnisotropy);
+        eng.canRig?.setLidOpened(false);
+        eng.lidRig?.setFlavour(targetFlavour, eng.maxAnisotropy);
+        eng.liquid?.setTargetFlavour(targetFlavour);
+        eng.splash?.setFlavour(targetFlavour);
+        eng.bubbles?.setTargetFlavour(targetFlavour);
+        eng.botanicals?.setFlavour(targetFlavour);
+        eng.iceCubes?.setTargetFlavour(targetFlavour);
+        eng.lighting?.setTargetFlavour(targetFlavour);
+        useExperienceStore.getState().setDisplayedFlavour(targetFlavour);
+        void audioEngine.switchAfterHoursFlavour(targetFlavour);
+        prepareEntryAboveWater(eng.physics);
+        eng.physics.rotZ = -0.32;
+        eng.physics.rotY = -0.42;
+        eng.plungeArmed = false;
+        if (eng.canRig) {
+          const p = eng.physics;
+          eng.canRig.group.position.set(p.posX, p.posY, p.posZ);
+          eng.canRig.group.rotation.set(p.rotX, p.rotY, p.rotZ);
+          eng.canRig.group.updateMatrixWorld(true);
+        }
+      }, undefined, 0.79);
+      tl.to(curtainRef.current, {
+        progress: 0, duration: 0.64, ease: 'power2.inOut',
+        onStart: () => useExperienceStore.getState().setTransitionStage('revealNewProduct'),
+      }, 0.90);
+      tl.call(() => {
+        if (eng.timeline !== tl) return;
+        curtainRef.current.active = false;
+        let clearance = 1.35;
+        if (eng.canRig) {
+          eng.canRig.getLowestRimWorldPoint(_contactPt);
+          clearance = Math.max(0.05, _contactPt.y - eng.waterLevel);
+        }
+        eng.entryCallbacks = {
+          onImpact: () => {
+            if (eng.timeline !== tl) return;
             useExperienceStore.getState().setTransitionStage('settle');
             useExperienceStore.getState().setUiVisible(true);
           },
-        },
-        1.56,
-      );
+          onSettled: () => finish(),
+        };
+        releaseEntryDrop(eng.physics, clearance);
+      }, undefined, 1.57);
+      // A missed RAF/impact or hidden-tab resume must not leave a locked selector or can.
+      tl.call(() => finish(true), undefined, 5.2);
+      tl.play();
     },
     [firePlungeImpact],
   );
 
   // Trigger transition whenever activeFlavour changes
   useEffect(() => {
-    if (activeFlavour !== engineRef.current.currentRenderedFlavour) {
+    if (activeFlavour !== engineRef.current.currentRenderedFlavour || engineRef.current.timeline) {
       runFlavourTransition(activeFlavour);
     }
     if (typeof window !== 'undefined') {
@@ -551,7 +519,22 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       engineRef.current.lidShowMode = false;
       setShowingLidCanvas(false);
       setWebglFailed(true);
+      const eng = engineRef.current;
+      eng.timeline?.kill();
+      eng.timeline = null;
+      eng.entryCallbacks = null;
+      eng.plungeArmed = false;
+      eng.queuedFlavour = null;
+      restoreCanonicalIdlePose(eng.physics);
+      curtainRef.current.active = false;
+      curtainRef.current.progress = 0;
       const st = useExperienceStore.getState();
+      st.setIsTransitioning(false);
+      st.setPendingFlavour(null);
+      st.setTransitionStage('idle');
+      st.setIsDraggingCan(false);
+      st.setDisplayedFlavour(st.activeFlavour);
+      st.setUiVisible(true);
       st.setSceneReady(true);
       if (st.introVisible) {
         st.setIntroPhase('entered');
@@ -633,7 +616,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       const shortLandscape = h < 560 ? 0.65 : 0;
       return {
         posY: 0.68,
-        posZ: 6.45 + shortLandscape,
+        posZ: 7.75 + shortLandscape,
         lookY: -0.18,
       };
     };
@@ -752,7 +735,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
     const onPointerDown = (e: PointerEvent) => {
       const store = useExperienceStore.getState();
-      if (engineRef.current.isCartOpen || store.isTransitioning || store.introVisible) return;
+      if (engineRef.current.isCartOpen || store.isTransitioning || store.introVisible || engineRef.current.physics.entryPhase !== 'none') return;
       updateNdc(e.clientX, e.clientY);
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObject(canRig.hitMesh, false);
@@ -973,6 +956,12 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     let prevMotionRotY = 0;
     let prevMotionRotZ = 0;
     const hideDuringOpticalCapture: THREE.Object3D[] = [splash.group];
+    // Copy a bounded-resolution scene frame immediately after drawing, only during the wipe.
+    // Cross-context texture upload is intentionally throttled; never read back on software GL.
+    const wipeFrame = document.createElement('canvas');
+    const wipeCtx = wipeFrame.getContext('2d');
+    let lastWipeCapture = -Infinity;
+    let wipeCaptureFailed = false;
 
     const onDropletLand = (lx: number, lz: number, strength: number) => {
       liquid.triggerImpact(lx, lz, strength);
@@ -985,6 +974,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         return;
       }
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      const pollStartedAt = performance.now();
       gl.flush();
       const poll = () => {
         if (isDisposed) {
@@ -992,11 +982,11 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
           return;
         }
         const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (status === gl.UNSIGNALED) {
+        if (status === gl.UNSIGNALED && performance.now() - pollStartedAt < 180) {
           frameId = window.setTimeout(poll, 5);
         } else {
           if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
+          frameId = window.setTimeout(cb, 35);
         }
       };
       frameId = window.setTimeout(poll, 5);
@@ -1006,11 +996,12 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       if (isDisposed) return;
 
       const now = performance.now();
-      const dt = Math.min((now - lastTimestamp) / 1000, 0.05);
+      const physicsDt = Math.min(Math.max((now - lastTimestamp) / 1000, 0), 0.16);
+      const dt = Math.min(physicsDt, 0.05);
       lastTimestamp = now;
 
       const eng = engineRef.current;
-      const shouldRender = !isTabHidden && (isHeroInView || eng.lidShowMode);
+      const shouldRender = !isTabHidden && eng.webglReady && (isHeroInView || eng.lidShowMode || !!eng.timeline || eng.physics.entryPhase !== 'none');
 
       if (shouldRender) {
         elapsedTime += dt;
@@ -1026,7 +1017,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
           const { waterDisturbance, shakeEnergy, entrySettledJustNow } = stepCanPhysics(
             phys,
             elapsedTime,
-            dt,
+            physicsDt,
             eng.reducedMotion,
           );
 
@@ -1239,6 +1230,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
             const isIdle =
               !phys.isDragging &&
               !phys.transitionActive &&
+              phys.entryPhase === 'none' &&
               !canDance &&
               !eng.autoSpin &&
               waterDisturbance < 0.08;
@@ -1253,6 +1245,19 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
           }
 
           renderer.render(scene, camera);
+          const curtain = curtainRef.current;
+          if (!perf.isSoftwareGl && wipeCtx && !wipeCaptureFailed && curtain.active && now - lastWipeCapture > 120) {
+            try {
+              const width = Math.min(640, domElement.width);
+              const height = Math.max(1, Math.round(width * domElement.height / Math.max(1, domElement.width)));
+              if (wipeFrame.width !== width || wipeFrame.height !== height) { wipeFrame.width = width; wipeFrame.height = height; }
+              wipeCtx.clearRect(0, 0, width, height);
+              wipeCtx.drawImage(domElement, 0, 0, width, height);
+              curtain.sceneFrame = wipeFrame;
+              curtain.sceneVersion = (curtain.sceneVersion ?? 0) + 1;
+              lastWipeCapture = now;
+            } catch { wipeCaptureFailed = true; curtain.sceneFrame = undefined; }
+          }
         }
       }
 
@@ -1286,6 +1291,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       engineRef.current.timeline?.kill();
       engineRef.current.nightTween?.kill();
       engineRef.current.entryCallbacks = null;
+      curtainRef.current.sceneFrame = undefined;
+      curtainRef.current.active = false;
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
 

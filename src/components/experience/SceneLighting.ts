@@ -59,7 +59,7 @@ export function createStudioEnvironmentTexture(renderer: THREE.WebGLRenderer): {
   dispose: () => void;
 } {
   const studioScene = new THREE.Scene();
-  studioScene.background = new THREE.Color('#7C8088');
+  studioScene.background = new THREE.Color('#9BA0A7');
 
   const domeGeo = new THREE.SphereGeometry(24, 28, 18);
   const domeMat = new THREE.MeshBasicMaterial({
