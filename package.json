@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
+    "build": "node scripts/prepare-visual-assets.mjs && vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "assets:prepare": "node scripts/prepare-visual-assets.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

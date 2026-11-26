@@ -69,6 +69,7 @@ export async function bakeCanonicalCanThumbnails(
   isSoftwareGl: boolean,
   waitForQuiet: () => Promise<boolean>,
   publish: (flavour: FlavourId, url: string) => void,
+  flavours: readonly FlavourId[] = FLAVOUR_ORDER,
 ): Promise<Record<FlavourId, string | null>> {
   const results: Record<FlavourId, string | null> = {
     rhubarb: null,
@@ -133,11 +134,11 @@ export async function bakeCanonicalCanThumbnails(
 
     frameStudioCan(camera, canRig.group, aspect, 1.18);
 
-    for (const flavour of FLAVOUR_ORDER) {
+    for (const flavour of flavours) {
       if (!(await waitForQuiet())) break;
       canRig.setFlavour(flavour, maxAniso);
       renderer.render(scene, camera);
-      const blob = await new Promise<Blob | null>((resolve) => renderer!.domElement.toBlob(resolve, 'image/png'));
+      const blob = await new Promise<Blob | null>((resolve) => renderer!.domElement.toBlob(resolve, 'image/webp', 0.94));
       if (blob) {
         const url = await new Promise<string | null>((resolve) => {
           const reader = new FileReader();

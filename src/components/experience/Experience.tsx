@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { flavorArt } from '../../data/flavorArt';
-import { PRODUCT_MAP } from '../../data/products';
+import { FLAVOUR_ORDER, PRODUCT_MAP } from '../../data/products';
 import { audioEngine, createEmptyMusicBands } from '../../hooks/useAudio';
 import { detectDevicePerformance } from '../../hooks/useDevicePerformance';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -15,6 +15,7 @@ import type { IntroStageBridge } from '../../hooks/useIntroController';
 import { INTRO_BOTANICAL_CUTOUT_URLS, preloadAllLabelArt, preloadFlavourLabelArt } from './assetRegistry';
 import { createCanLidRig, type CanLidRig } from './CanLidRig';
 import { bakeCanonicalCanThumbnails } from './canonicalCanThumbnails';
+import { loadPackshots, savePackshot } from './packshotCache';
 import {
   createCanPhysicsState,
   detectEntryImpact,
@@ -729,13 +730,22 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         }
       }, 750);
     }
-    void allLabelsReady.then(async () => {
-      if (isDisposed || !(await waitForQuiet())) return;
+    const publishPackshot = (flavour: FlavourId, url: string) => {
+      if (isDisposed) { if (url.startsWith('blob:')) URL.revokeObjectURL(url); return; }
+      const s = useExperienceStore.getState();
+      const old = s.canThumbnails[flavour];
+      s.setCanThumbnails({ ...s.canThumbnails, [flavour]: url });
+      if (old && old !== url && old.startsWith('blob:')) URL.revokeObjectURL(old);
+    };
+    const readyPackshots = loadPackshots(perf.isSoftwareGl, publishPackshot);
+    void Promise.all([allLabelsReady, readyPackshots]).then(async ([, available]) => {
+      const missing = FLAVOUR_ORDER.filter((flavour) => !available.has(flavour));
+      if (isDisposed || !missing.length || !(await waitForQuiet())) return;
       await bakeCanonicalCanThumbnails(perf.isSoftwareGl, waitForQuiet, (flavour, url) => {
         if (isDisposed) return;
-        const s = useExperienceStore.getState();
-        s.setCanThumbnails({ ...s.canThumbnails, [flavour]: url });
-      });
+        publishPackshot(flavour, url);
+        void savePackshot(flavour, url, perf.isSoftwareGl);
+      }, missing);
     }).catch(() => {});
 
     // Pointer & touch direct manipulation raycaster (layer 1 hit proxy)

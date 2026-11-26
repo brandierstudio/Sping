@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sprig build-only packshot studio</title>
+<link rel="stylesheet" href="/src/index.css">
+</head><body><script type="module">
+import { preloadAllLabelArt } from '/src/components/experience/assetRegistry.ts';
+import { invalidateLabelTextureCache } from '/src/components/experience/proceduralTextures.ts';
+import { bakeCanonicalCanThumbnails } from '/src/components/experience/canonicalCanThumbnails.ts';
+try {
+  await preloadAllLabelArt();
+  await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 2500))]);
+  invalidateLabelTextureCache();
+  window.__sprigPackshots = await bakeCanonicalCanThumbnails(false, async () => true, () => {});
+} catch (error) { window.__sprigBakeError = String(error); }
+</script></body></html>

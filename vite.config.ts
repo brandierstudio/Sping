@@ -7,6 +7,18 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'sprig-optimized-artwork',
+        apply: 'build',
+        enforce: 'pre',
+        resolveId(source, importer) {
+          if (!importer || !/^\.{1,2}\//.test(source) || !/\.(jpe?g|png)$/i.test(source)) return null;
+          const original = path.resolve(path.dirname(importer), source);
+          if (path.dirname(original) !== path.resolve(__dirname, 'src/assets/images')) return null;
+          const optimized = path.resolve(__dirname, 'src/assets/optimized', path.basename(original) + '.webp');
+          return fs.existsSync(optimized) ? optimized : null;
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
