@@ -1,0 +1,374 @@
+/* =========================================================================
+   SPRIG V7.1 — DARK BOTANICAL STUDIO INTERACTIVE CAN OPENER
+   - Rich matte dark studio quadrants with subtle directional illumination
+   - Photorealistic transparent botanical cutouts kept clear of lid & logo
+   - Crisp white `sprig.` top-center wordmark (sole visible ordinary-view text)
+   - Interactive 2x2 flavour quadrant buttons behind central lid guard & pull tab
+   ========================================================================= */
+
+.intro-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  overflow: hidden;
+  pointer-events: none;
+  background: #141016;
+  isolation: isolate;
+}
+
+.intro-zones-visual {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.intro-zone-card {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse 86% 86% at var(--light-pos, 32% 32%),
+    var(--q-light) 0%,
+    var(--q-dark) 56%,
+    color-mix(in srgb, var(--q-dark) 74%, #09060b) 100%
+  );
+  transition: filter 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+}
+
+.intro-zone-card[data-flavour="rhubarb"] {
+  --q-dark: #6f203c;
+  --q-light: #a74a63;
+  --light-pos: 26% 28%;
+}
+
+.intro-zone-card[data-flavour="passion"] {
+  --q-dark: #80500c;
+  --q-light: #b9812d;
+  --light-pos: 74% 28%;
+}
+
+.intro-zone-card[data-flavour="indigo"] {
+  --q-dark: #30245e;
+  --q-light: #6253a5;
+  --light-pos: 26% 72%;
+}
+
+.intro-zone-card[data-flavour="cucumber"] {
+  --q-dark: #194b3b;
+  --q-light: #417d66;
+  --light-pos: 74% 72%;
+}
+
+/* Subtle selection studio cue: illuminated quadrant glows gently, unselected dims slightly */
+.intro-zone-card[data-selected="true"] {
+  filter: brightness(1.13) saturate(1.06);
+}
+
+.intro-zone-card[data-selected="false"] {
+  filter: brightness(0.92) saturate(0.94);
+}
+
+.intro-zone-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--light-pos, 50% 50%),
+    rgba(255, 255, 255, 0.14) 0%,
+    transparent 62%
+  );
+  transition: opacity 320ms ease;
+}
+
+.intro-zone-card[data-selected="true"]::after {
+  opacity: 1;
+}
+
+/* Soft radial central studio vignette unifying the 4 quadrants behind the brushed aluminum lid */
+.intro-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(8, 6, 10, 0.24) 0%, transparent 42%),
+    radial-gradient(ellipse 92% 90% at 50% 50%, transparent 56%, rgba(8, 6, 10, 0.34) 100%);
+}
+
+/* Photorealistic transparent botanical cutouts pinned cleanly in each outer quadrant */
+.intro-botanical {
+  position: absolute;
+  width: clamp(132px, 24vw, 310px);
+  max-height: 76%;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.44)) contrast(1.03);
+  transform-origin: center center;
+  will-change: transform;
+  transition: opacity 320ms ease, filter 320ms ease;
+}
+
+.intro-zone-card[data-selected="true"] .intro-botanical {
+  filter: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.5)) brightness(1.06) contrast(1.04);
+}
+
+.intro-zone-card[data-flavour="rhubarb"] .intro-botanical {
+  top: clamp(54px, 9svh, 96px);
+  left: clamp(10px, 4.2vw, 72px);
+  animation: introBotanicalDriftA 10.5s ease-in-out infinite alternate;
+}
+
+.intro-zone-card[data-flavour="passion"] .intro-botanical {
+  top: clamp(54px, 9svh, 96px);
+  right: clamp(10px, 4.2vw, 72px);
+  animation: introBotanicalDriftB 11.4s ease-in-out infinite alternate;
+}
+
+.intro-zone-card[data-flavour="indigo"] .intro-botanical {
+  bottom: clamp(16px, 5svh, 64px);
+  left: clamp(10px, 4.2vw, 72px);
+  animation: introBotanicalDriftC 10.8s ease-in-out infinite alternate;
+}
+
+.intro-zone-card[data-flavour="cucumber"] .intro-botanical {
+  bottom: clamp(16px, 5svh, 64px);
+  right: clamp(10px, 4.2vw, 72px);
+  animation: introBotanicalDriftD 12s ease-in-out infinite alternate;
+}
+
+/* Mobile portrait framing (360px - 639px): keep botanicals tucked cleanly in outer corners clear of logo & lid */
+@media (max-width: 639px) {
+  .intro-botanical {
+    width: clamp(114px, 34vw, 178px);
+    max-height: 62%;
+  }
+
+  .intro-zone-card[data-flavour="rhubarb"] .intro-botanical {
+    top: max(68px, calc(env(safe-area-inset-top) + 52px));
+    left: 6px;
+  }
+
+  .intro-zone-card[data-flavour="passion"] .intro-botanical {
+    top: max(68px, calc(env(safe-area-inset-top) + 52px));
+    right: 6px;
+  }
+
+  .intro-zone-card[data-flavour="indigo"] .intro-botanical {
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    left: 6px;
+  }
+
+  .intro-zone-card[data-flavour="cucumber"] .intro-botanical {
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    right: 6px;
+  }
+}
+
+@keyframes introBotanicalDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  100% {
+    transform: translate3d(5px, -7px, 0) rotate(-0.5deg) scale(1.018);
+  }
+}
+
+@keyframes introBotanicalDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scale(1);
+  }
+  100% {
+    transform: translate3d(-6px, -6px, 0) rotate(0.4deg) scale(1.018);
+  }
+}
+
+@keyframes introBotanicalDriftC {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(2deg) scale(1);
+  }
+  100% {
+    transform: translate3d(6px, 5px, 0) rotate(-0.6deg) scale(1.018);
+  }
+}
+
+@keyframes introBotanicalDriftD {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1);
+  }
+  100% {
+    transform: translate3d(-5px, 6px, 0) rotate(0.8deg) scale(1.018);
+  }
+}
+
+/* =========================================================================
+   INTERACTIVE OVERLAY LAYER (z-index: 100, above transparent 3D lid canvas)
+   ========================================================================= */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: transparent;
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.intro-overlay.is-passing-through {
+  pointer-events: none;
+}
+
+.intro-logo {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  color: #ffffff;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.34);
+}
+
+/* Interactive 2x2 flavour quadrant buttons */
+.intro-zones-hit {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.intro-zone-hit {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: box-shadow 220ms ease;
+}
+
+.intro-zone-hit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+  z-index: 3;
+}
+
+.intro-zone-hit[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+/* Projected lid guard & pull-tab hit layer above quadrant buttons */
+.intro-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.intro-lid-guard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(62vw, 52svh, 460px);
+  height: min(62vw, 52svh, 460px);
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.intro-pull {
+  position: absolute;
+  left: var(--tab-x, 50%);
+  top: var(--tab-y, 56%);
+  width: var(--tab-w, max(44px, 96px));
+  height: var(--tab-h, max(44px, 118px));
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  border-radius: 22px;
+  z-index: 5;
+}
+
+.intro-pull:active {
+  cursor: grabbing;
+}
+
+.intro-pull:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+/* Keyboard-focus-only Skip intro control — completely invisible on ordinary view */
+.intro-skip {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 8;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(18, 14, 22, 0.9);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transform: translateY(-220%);
+  transition: transform 160ms ease;
+}
+
+.intro-skip:focus-visible {
+  transform: none;
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.intro-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-backdrop *,
+  .intro-overlay * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,136 @@
+SPRIG V4.1 — CRACK TO ENTER / INTERACTIVE PAGE OPENER
+Integration addendum to Sprig V4. This is an original, additional design request; preserve all V4 requirements except where explicitly refined below. Implement within existing Vite + React + TypeScript + imperative Three.js + GSAP + Zustand project. No framework migration, no new project, no generic loading screen.
+
+1. DESIGN CONTRACT
+The entrance is a full-viewport, centered, top-down macro view of a chilled, unopened aluminum beverage can lid. Use existing Sprig brand and the selected/default flavour (default Rhubarb if no valid URL selection). A realistic pull ring is attached to its rivet; opening panel is intact. Lid has rolled rim, countersink, scored opening panel, fine brushed metal and clear wet condensation. Elegant neutral/flavour-tinted studio backdrop, softbox reflection and restrained product photography lighting. Show small Sprig logo, 'Crack it open.', 'Tap or pull to enter', and a plainly visible 'Skip intro'. No fake progress percentage, no opaque blocking loader, no cartoon illustration or CSS-only ring as primary 3D render. No new product or new brand. Use actual existing geometry and material assets where useful. No reference image for this opening has been supplied; this is an original design specification. Existing video is the visual benchmark for hero landing, not evidence for the new opener.
+
+2. EXPERIENCE / ACCESSIBILITY
+On first fresh visit in each browser-tab session, prepare hero behind intro and display opener promptly, without waiting for catalog images or music. On same-tab internal navigation/reload, skip automatically after completed entry. New tab may show opener again; direct deep links to catalog/checkout or existing open cart must not be obstructed. Offer Skip intro immediately and optionally a replay action in footer (never force replay). The 3D ring supports mouse drag, finger pull and tap/click; accessible HTML button overlays the ring with appropriate hit area; Enter/Space activate; Escape skips. Instructions readable; no gesture required to access site because Skip is always available. Do not hijack browser back or touch scroll outside intro. Manage overlay focus, restore to hero heading or nav, prevent background tab stops using inert while overlay active, preserve existing scroll state. Respect reduced-motion: tap opens via short dissolve or skip immediately, no zoom/drop, no flash. No audio on load; optional sound is unlocked only by explicit gesture AND existing sound preference or a clearly labeled 'Open with sound' choice. Do not start music by entering. Opening sound is a one-shot, not the old hiss. All main shop features remain available if WebGL/audio/asset load fails. A 2D fallback must show a real locally rendered lid image if available, otherwise accessible text/button, not a fake photo.
+
+3. TIMING AND MOTION (starting values; tune visually)
+Idle: top view centered; ring lies flat; tiny highlight movement, no idle spinning. Tap OR pull beyond threshold (roughly 35–55 CSS px upward, adapt to screen) commits the opening exactly once. Drag progress continuously controls ring angle 0–55 degrees. Releasing before threshold springs back; tapping with <6 px total motion commits; cancelling pointer resets safely. Do not rotate entire lid when ring is moved. On commit:
+0.00–0.18s: ring lifts from current drag progress to ~65–75 degrees around real rivet; metal tension.
+0.18–0.30s: scored panel pushes inward around its own hinge, exposing real dark aperture; subtle short metallic crack; no instant black circle popping in.
+0.30–0.55s: pressure release, brief tiny droplets and carbonation mist, 0.15–0.3s fizz SFX if enabled. Fine particles dissipate quickly, no prolonged noisy loop.
+0.55–0.95s: macro camera pulls back / tilts, using existing hero environment or an optically matched dissolve through brief mist. The intro lid belongs to the same selected flavour can. No second duplicate can lingering. Hero scene ready underneath; do not fake camera movement with stretching bitmap.
+0.95–1.50s: hero can drops from above frame, modest tilt 10–25 degrees, gravity-shaped movement, correct water contact point. Use existing hero drop physics and splash engine, not independent duplicate loops. Trigger splash once at first contact. Contact crown, small droplets, ice displacement, expanding ripples, natural settling. No flat vertical stripe/wave wipe.
+1.50–2.00s: damped buoyancy returns can to canonical idle pose, HUD reveals in sequence using opacity and 8–12 px transforms. Ensure all controls usable. If hero not ready, enter fallback within bounded timeout, not endless spinner. Skip cancels active sequence, settles canonical pose and reveals UI immediately. No forced 2-second blocking when reduced motion or deep link.
+
+4. IMPLEMENTATION ARCHITECTURE
+Inspect App.tsx, existing Experience.tsx, SodaCan.tsx, CanPhysics.ts, SceneLighting.ts, water/splash system, audio hook and store. Reuse one renderer where possible; scene swap or temporary intro group with shared environment. Do not mount two full GPU-heavy canvases simultaneously on mobile. Candidate files: src/components/intro/CanOpening.tsx, src/components/intro/intro.css, src/components/experience/CanLidRig.ts, src/hooks/useIntroController.ts; actual paths may differ. Existing store is source of truth. Use a state machine: idle -> pulling -> opening -> reveal -> drop -> entered; skipped/error also end at entered. Own one GSAP timeline, cancel on skip/unmount/context loss; guard event duplicates; reconcile existing hero transition locks; never mutate cart. Preserve user's flavour state, audio preferences and existing checkout. Keep intro out of flavor switching state after entry. Do not run it when opening cart or scrolling to sections.
+
+5. THREE.JS LID GEOMETRY AND MATERIAL PATTERN
+Use actual model if available or construct in physical world units, with independent pull tab hinge and scored flap. Example integration code (adapt to coordinate system and Three.js version):
+```ts
+import * as THREE from 'three';
+// Example assumes lid plane XZ, up +Y. Place pivot at rivet, not center of ring.
+const ringPivot = new THREE.Group();
+ringPivot.position.copy(rivetPosition);
+ringMesh.position.copy(ringCenter.clone().sub(rivetPosition));
+ringPivot.add(ringMesh);
+lidGroup.add(ringPivot);
+const metal = new THREE.MeshStandardMaterial({color:0xc8cbcd, metalness:1, roughness:0.31, envMapIntensity:1.0});
+// ring uses a shape with finger hole extruded with bevel; assign UVs and brushed roughness/normal maps.
+// Real opening: lid mesh with an aperture cutout; separately modeled intact scored flap covers it until pushed inward.
+// Place panelPivot on its actual hinge, model opening cavity and dark interior behind it.
+function applyPull(p:number) {
+  ringPivot.rotation.x = THREE.MathUtils.degToRad(70) * THREE.MathUtils.clamp(p,0,1) * hingeDirection;
+}
+```
+The symbols rivetPosition, ringMesh, ringCenter, lidGroup, hingeDirection denote existing or newly created rig values; implement actual geometry and imports rather than leaving unresolved variables. Use a Shape with hole + ExtrudeGeometry/bevel or licensed GLB. Avoid impossible overlapping solid lid/flap; use cutout panel and physical opening. Realistic radial stamped grooves, edge highlights and surface roughness, no mirror-black metallic patches. Match existing can diameter/UV and asset library. Condensation: transparent low roughness water-like beads, correct normals, IOR ~1.33 where supported; use instancing/normal map for tiny beads and geometry for larger few; do not cover pull tab with distracting dots. Use existing PMREM environment; no new network dependency. Clean up GPU resources, do not dispose shared assets owned by hero. If optical material exceeds mobile budget, use physically convincing baked microdroplet normals and fewer beads. Keep labels sharp when switching to full can.
+
+6. GESTURE CONTROLLER / REACT PATTERN
+```tsx
+// Integration example: wire to existing scene controller and canonical Zustand store.
+const gesture = useRef<{id:number; x:number; y:number; maxMove:number; maxPull:number}|null>(null);
+const committed = useRef(false);
+const commit = () => {
+  if (committed.current) return;
+  committed.current = true;
+  // Call the existing audio unlock synchronously from gesture only if audio consent permits.
+  startOpeningSequence();
+};
+const pointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+  if (committed.current || !e.isPrimary || e.button !== 0) return;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,maxMove:0,maxPull:0};
+};
+const pointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const g=gesture.current;if(!g||g.id!==e.pointerId||committed.current)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  g.maxMove=Math.max(g.maxMove,Math.hypot(dx,dy));
+  g.maxPull=Math.max(g.maxPull,-dy);
+  setRingProgress(Math.max(0,Math.min(1,-dy/48)));
+};
+const pointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const g=gesture.current;if(!g||g.id!==e.pointerId)return;
+  gesture.current=null;
+  if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+  if(g.maxPull>=42||g.maxMove<6)commit();else springRingBack();
+};
+const cancelGesture=()=>{gesture.current=null;if(!committed.current)springRingBack();};
+// Use keyboard-generated click (detail===0) to avoid click-after-drag double activation.
+<button type="button" className="intro-pull" aria-label="Open the can and enter" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelGesture} onLostPointerCapture={()=>{if(gesture.current)cancelGesture();}} onClick={e=>{if(e.detail===0)commit();}} />
+```
+Adapt setRingProgress to a ref or imperative setter, not React setState on every frame. Make all control functions real and ensure pointer/keyboard behavior verified; handle lost focus and cancel. Keep separate visible Skip button; make button focus visible. Use one gesture threshold consistent with camera composition. Do not play sound on drag before commit unless user explicitly enabled it.
+
+7. TIMELINE AND HANDOFF PATTERN
+```ts
+// Illustrative GSAP orchestration: all callbacks must be implemented via existing scene methods.
+let introTimeline:gsap.core.Timeline|null=null;
+let finished=false;
+function enterImmediately(){
+  if(finished)return;finished=true;
+  introTimeline?.kill();introTimeline=null;
+  cancelIntroParticlesAndAudio();
+  hero.cancelPendingEntryDrop();
+  hero.setCanonicalIdlePose();
+  setIntroVisible(false);setHeroHUDVisible(true);
+  try{sessionStorage.setItem('sprig:intro:v1','done');}catch{}
+  restoreScrollAndFocus();
+}
+function openIntro(){
+  if(finished||introTimeline)return;
+  introTimeline=gsap.timeline({onComplete:enterImmediately});
+  introTimeline.to(ringPivot.rotation,{x:openAngle,duration:.18,ease:'power2.out'})
+    .to(panelPivot.rotation,{x:panelOpenAngle,duration:.12,ease:'power2.in'},.12)
+    .call(()=>{playOpeningSfxIfEnabled();emitShortFizz();},[],.20)
+    .call(()=>beginMatchedHeroReveal(),[],.55)
+    .call(()=>hero.startEntryDrop(),[],.95)
+    .call(()=>setHeroHUDVisible(true),[],1.50)
+    .to(introOpacityProxy,{value:0,duration:.35,onUpdate:applyIntroOpacity},1.65);
+}
+```
+Use hero drop completion callback or promise to coordinate actual settle; illustrative timings are not hard requirements. Do not cut splash mid-flight at timeline end. On normal completion clean intro-only particles, do not cancel hero's ongoing natural ripple. On skip cancel all intro work and settle immediately. Add bounded watchdog (e.g. 4 seconds after commit) and context loss/asset failure fallback. Avoid leaving invisible overlay blocking interaction, duplicate canvas, duplicate sound, or stale timers. If prefers-reduced-motion, enter via simple fade/instant handoff. Session storage failure must not block entry. Check deep links. On replay, explicitly create new state controller; do not clear cart or switch music without user consent.
+
+8. CSS / MOBILE LAYOUT PATTERN
+```css
+.intro-overlay{position:fixed;inset:0;z-index:100;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) clamp(16px,4vw,48px) max(16px,env(safe-area-inset-bottom));background:var(--intro-bg,#f5f2ed);color:var(--intro-ink,#272a27);overflow:auto;}
+.intro-stage{position:relative;min-height:0;display:grid;place-items:center;}
+.intro-lid-frame{position:relative;width:min(72vw,56svh,440px);aspect-ratio:1;}
+.intro-lid-frame canvas{display:block;width:100%;height:100%;}
+.intro-pull{position:absolute;left:var(--pull-x,50%);top:var(--pull-y,53%);transform:translate(-50%,-50%);width:max(44px,34%);height:max(44px,36%);background:transparent;border:0;cursor:grab;touch-action:none;}
+.intro-pull:active{cursor:grabbing;}.intro-pull:focus-visible,.intro-skip:focus-visible{outline:2px solid currentColor;outline-offset:5px;}
+.intro-copy{text-align:center;}.intro-copy h1{font-size:clamp(24px,5vw,48px);margin:0;}.intro-copy p{font-size:clamp(12px,2vw,15px);}
+.intro-skip{min-height:44px;min-width:44px;cursor:pointer;text-decoration:underline;}
+@media(max-height:500px) and (orientation:landscape){.intro-lid-frame{width:min(45vw,46svh,320px);}.intro-overlay{padding:8px 16px;}.intro-copy h1{font-size:24px;}}
+@media(prefers-reduced-motion:reduce){.intro-overlay *{scroll-behavior:auto;animation:none!important;transition:none!important;}}
+```
+Map actual 3D ring projection to button position with camera projection/ResizeObserver; default percent positions are illustrative. Ensure intro logo, instruction and skip do not obscure ring, even on short mobile viewport. Background inert only during intro; remove inert and scroll lock on any exit. If no WebGL, static local lid picture or clear text action and working shop fallback.
+
+9. SOUND DESIGN / NO HISS
+One brief metal ring click/pop and short natural pressure release, then one water impact at hero contact. Reuse V4 audio manager, no additional AudioContext or persistent noise source. Optional local original/licensed SFX can be used only if actually available; otherwise use bounded synthesized transients and label them as such. If using procedural noise for a short fizz, bandpass and fade gain to zero within ~0.25s, stop/disconnect buffer sources on ended. No continuous radio-like shhh. Honor existing mute immediately, no autoplay or music unless user activates After Hours. Avoid excessive volume, use gain envelope and limiter if already available. Audio loading failure must not block intro. Skip cancels intro SFX, restores normal audio state. All four flavor music identities from V4 remain unchanged.
+
+10. ASSET AND PERFORMANCE CONTRACT
+Use actual files or programmatically constructed assets; no imaginary local filenames. Preload minimal hero texture/geometry, not full catalog or all four music tracks. Use shared Three.js lighting, renderer and can assets, mobile DPR cap and particle budgets. Use no paid API by default. Document geometry or SFX approximations. If a physically accurate GLB cannot be produced, use quality procedural lid with actual cutout and hinge. Do not claim photorealistic results without inspecting real frames. The opener is optional and should not delay shopping or accessibility. Do not delete older working project files.
+
+11. ACCEPTANCE TESTS
+- Fresh session shows centered unopened lid; reload/internal link after completion does not force intro; deep link and skip work.
+- Desktop mouse tap, touch tap, upward pull, partial pull cancel, pointer cancel, keyboard Enter/Space and Escape all work. No double-trigger after drag.
+- Real hinge and flap reveal aperture; no detached ring or clipping; can drops from above into same hero water and splash occurs once at contact.
+- Normal hero returns to intended selected flavor, gauge, nav, controls, selector and CTA. Cart, 12-pack, checkout, collection/catalog/footer and four music tracks unchanged.
+- No constant hiss, no music/autoplay before consent; mute works throughout. Reduced motion skips large motion; fallback works without WebGL/audio; asset failures never trap visitor.
+- Test 360x800,390x844,430x932, tablet and 1440x900; no clipped UI, mobile horizontal overflow or hidden scroll lock. Check repeated skip/replay, visibility/context loss and direct links.
+- Run actual project build and typecheck using existing scripts. Report files changed, visual comparison, real interaction tests and any limitations. Do not claim tests or render quality not verified.
+
+IMPLEMENT THIS ADDENDUM AS A FINAL ISOLATED PASS AFTER V4 CORE FEATURES, BEFORE FINAL QA. Preserve existing work and take a checkpoint. Do not stop at explanation; deliver actual working implementation in AI Studio. End.

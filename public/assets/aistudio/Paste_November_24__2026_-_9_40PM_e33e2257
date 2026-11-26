@@ -1,0 +1,1374 @@
+MASTER DEVELOPMENT PROMPT
+PROJECT: SPRIG — IMMERSIVE 3D E-COMMERCE EXPERIENCE
+
+==================================================
+01. ROLE AND PRIMARY OBJECTIVE
+==================================================
+
+Act as a senior creative developer, award-winning
+UI/UX designer, Three.js engineer, GLSL shader
+developer, and full-stack Next.js architect.
+
+Build a complete, functional, production-quality,
+immersive 3D beverage e-commerce website based on
+the attached reference video.
+
+The reference video is the primary visual source
+of truth.
+
+Reproduce its:
+- Screen composition
+- Visual proportions
+- Typography hierarchy
+- Product presentation
+- Liquid environment
+- Product switching choreography
+- Interactive 3D behavior
+- Cart drawer
+- Custom 12-pack builder
+- Checkout confirmation experience
+
+Do not interpret this as an ordinary e-commerce
+landing page.
+
+Build an interactive digital product environment
+that feels like a premium real-time 3D commercial.
+
+Do not deliver only a design mockup, screenshot,
+wireframe, explanation, or incomplete code.
+
+Create and implement all required project files.
+
+==================================================
+02. REFERENCE VIDEO TIMELINE
+==================================================
+
+00:00–00:02
+Rhubarb pink product environment.
+Central photorealistic soda can.
+Reflective pink liquid surface.
+Oversized background typography.
+Floating botanical ingredients.
+Product information and carbonation gauge.
+
+00:02–00:04
+Golden liquid rises across the screen.
+Previous product transitions out.
+Underwater particles and bubbles appear.
+Passionfruit environment is revealed.
+
+00:04–00:07
+Passionfruit can enters at an angle.
+Can impacts the liquid surface.
+Splash, droplets and expanding ripples.
+Can gradually returns to upright position.
+
+00:07–00:11
+Blue-purple liquid transition.
+Butterfly pea soda is revealed.
+Rotating product, floating lemon slices,
+flower petals and realistic water movement.
+
+00:11–00:15
+Green liquid transition.
+Cucumber soda enters the scene.
+Large splash, cucumber slices, botanical
+particles and spring-based product settling.
+
+00:15–00:24
+Right-side shopping cart opens.
+Background becomes blurred and tinted.
+Miniature interactive refrigerator display.
+Pack quantity controls.
+Custom 12-can carton builder.
+Individual flavour selection.
+Automatic price calculations.
+
+00:24–00:27
+Checkout interaction.
+Animated product confirmation.
+"Cheers." confirmation heading.
+Order summary and return-to-product button.
+
+==================================================
+03. TECHNICAL ARCHITECTURE
+==================================================
+
+Use:
+
+- Next.js App Router
+- React
+- TypeScript strict mode
+- Three.js
+- @react-three/fiber
+- @react-three/drei
+- GSAP
+- Framer Motion
+- Zustand
+- Custom GLSL vertex and fragment shaders
+- Tailwind CSS and custom CSS
+- Web Audio API
+- Lucide icons
+
+Use mutually compatible stable package versions.
+
+Initialize the project with:
+
+npx create-next-app@latest sprig-experience \
+  --typescript --tailwind --eslint --app --src-dir
+
+Install required dependencies:
+
+npm install three @react-three/fiber \
+  @react-three/drei gsap framer-motion zustand \
+  lucide-react
+
+npm install -D @types/three
+
+Keep the Three.js scene client-side.
+Use dynamic imports where needed with SSR disabled.
+Do not introduce hydration errors.
+Keep product information accessible in normal HTML.
+
+==================================================
+04. REQUIRED PROJECT STRUCTURE
+==================================================
+
+sprig-experience/
+  package.json
+  next.config.ts
+  tsconfig.json
+  README.md
+  public/
+    models/
+      soda-can.glb
+      cucumber.glb
+      lemon.glb
+      passionfruit.glb
+    textures/
+      rhubarb-label.webp
+      passion-label.webp
+      indigo-label.webp
+      cucumber-label.webp
+      metal-roughness.webp
+      condensation-normal.webp
+    images/
+      products/
+      botanicals/
+      fallbacks/
+    audio/
+      splash.mp3
+      bubbles.mp3
+      click.mp3
+      checkout.mp3
+  src/
+    app/
+      layout.tsx
+      page.tsx
+      globals.css
+      loading.tsx
+      stockists/page.tsx
+      api/checkout/route.ts
+    components/
+      experience/
+        Experience.tsx
+        Scene.tsx
+        SodaCan.tsx
+        CanPhysics.tsx
+        LiquidSurface.tsx
+        LiquidVolume.tsx
+        LiquidTransition.tsx
+        SplashParticles.tsx
+        UnderwaterBubbles.tsx
+        FloatingBotanicals.tsx
+        SceneLighting.tsx
+        SceneCamera.tsx
+      interface/
+        Navbar.tsx
+        ProductHeading.tsx
+        ProductSpecifications.tsx
+        CalorieCounter.tsx
+        CarbonationGauge.tsx
+        BackgroundTypography.tsx
+        ProductDescription.tsx
+        FlavourSelector.tsx
+        AddToCart.tsx
+        CustomCursor.tsx
+        SoundToggle.tsx
+        LoadingScreen.tsx
+      cart/
+        CartDrawer.tsx
+        FridgeDisplay.tsx
+        CartItem.tsx
+        QuantityControl.tsx
+        MixPackBuilder.tsx
+        PackSlot.tsx
+        OrderSummary.tsx
+        CheckoutButton.tsx
+        CheckoutSuccess.tsx
+    shaders/
+      water.vert
+      water.frag
+      bubbles.vert
+      bubbles.frag
+    hooks/
+      useProductTransition.ts
+      useCanInteraction.ts
+      useAudio.ts
+      useDevicePerformance.ts
+      useReducedMotion.ts
+    store/
+      experienceStore.ts
+      cartStore.ts
+    data/
+      products.ts
+    types/
+      index.ts
+    lib/
+      animation.ts
+      currency.ts
+      disposeScene.ts
+
+The project structure may be adjusted where
+technically necessary, but no core functionality
+may be omitted.
+
+==================================================
+05. FULL-SCREEN WEBSITE COMPOSITION
+==================================================
+
+Desktop reference resolution: 1206 x 720.
+
+Build a viewport-based composition using relative
+positioning, clamp(), CSS grid, and absolute
+overlays.
+
+The main product experience occupies 100dvh.
+
+Do not create a conventional scrolling page with
+generic hero, features, testimonials, pricing,
+or unrelated marketing sections.
+
+Desktop positioning:
+
+Navbar:
+  top: 3.5vh
+  left/right: 3.3vw
+
+Product heading:
+  top: 12.5vh
+  left: 3.3vw
+  width: approximately 34vw
+
+Product specifications:
+  top: 33.5vh
+  left: 3.3vw
+  width: approximately 32vw
+
+Main 3D product:
+  horizontally centered at 50vw
+  visible upper can starts around 27vh
+  can intersects the liquid environment
+
+Liquid surface:
+  visible perspective begins around 57vh
+  front liquid boundary around 71vh
+  underwater volume extends to the bottom
+
+Background typography:
+  centered horizontally
+  occupies approximately 90% viewport width
+  positioned behind the product and water
+
+Calories:
+  top: 17vh
+  right: 3.3vw
+
+Carbonation gauge:
+  top: 35vh
+  right: 4vw
+
+Product description:
+  bottom: 8.5vh
+  left: 3.3vw
+  max-width: 300px
+
+Miniature product selector:
+  bottom: 5vh
+  left: 50%
+  transform: translateX(-50%)
+
+Price and add-to-cart:
+  bottom: 4vh
+  right: 3.3vw
+
+All positioning must remain responsive.
+Do not use fixed screenshot-sized coordinates.
+
+==================================================
+06. DESIGN SYSTEM AND TYPOGRAPHY
+==================================================
+
+Visual direction:
+
+- Retro editorial typography
+- Premium botanical beverage branding
+- Cinematic studio product photography
+- Minimal interface
+- Photorealistic materials
+- Soft environmental shadows
+- Tonal, flavour-specific colour palettes
+- Restrained glassmorphism
+
+Typography:
+
+Use a bold, rounded, vintage display serif
+similar in character to the reference.
+
+Potential alternatives:
+- Cooper-style serif with appropriate licensing
+- Fraunces
+- A similar licensed heavy editorial serif
+
+Use an elegant italic serif for product subtitles.
+
+Use a neutral sans-serif for descriptions
+and navigation.
+
+Use a small monospaced uppercase font with
+wide tracking for product specifications,
+batch numbers and interaction instructions.
+
+Desktop typography sizes:
+
+Main heading: clamp(38px, 5.5vw, 90px)
+Subtitle: clamp(20px, 2.5vw, 42px)
+Background word: clamp(100px, 21vw, 360px)
+Calories: clamp(42px, 6vw, 92px)
+Body text: 14–16px
+Metadata: 9–12px
+Navbar: 13–15px
+
+Avoid unnecessary gradients, neon colours,
+oversized rounded dashboard cards, excessive
+glass effects and unrelated decorative elements.
+
+==================================================
+07. PRODUCT DATA SYSTEM
+==================================================
+
+Create a strongly typed product data structure.
+
+type FlavourId =
+  | "rhubarb"
+  | "passion"
+  | "indigo"
+  | "cucumber";
+
+interface Product {
+  id: FlavourId;
+  index: number;
+  name: string;
+  subtitle: string;
+  backgroundWord: string;
+  calories: number;
+  sugar: number;
+  volume: number;
+  batch: number;
+  fizz: string;
+  co2: number | null;
+  botanicals: string[];
+  description: string;
+  background: string;
+  liquid: string;
+  ink: string;
+  price: number;
+  labelTexture: string;
+}
+
+Create four products:
+
+PRODUCT 01 — RHUBARB
+
+Name: Rhubarb
+Subtitle: & pink peppercorn
+Background word: Rhubarb
+Calories: 21
+Sugar: 4g
+Volume: 330ml
+Batch: 112
+Fizz: Lively
+CO2: 3.4 vol
+Botanicals: Rhubarb, Pink grapefruit,
+Pink peppercorn
+Background: #F8EDEF
+Liquid: #BC416E
+Ink: #3D1024
+Price: 24 EUR
+
+PRODUCT 02 — PASSION
+
+Name: Passionfruit
+Subtitle: & lime leaf
+Background word: Passion
+Calories: 26
+Sugar: 5g
+Volume: 330ml
+Batch: 207
+Fizz: Round
+CO2: 3.0 vol
+Botanicals: Passionfruit, Kaffir lime leaf, Lime
+Background: #FAF5E2
+Liquid: #D9A43B
+Ink: #39250D
+Price: 24 EUR
+
+PRODUCT 03 — INDIGO
+
+Name: Butterfly pea
+Subtitle: & lemon
+Background word: Indigo
+Calories: 9
+Sugar: 1g
+Volume: 330ml
+Batch: 318
+Fizz: Electric
+CO2: 3.8 vol
+Botanicals: Butterfly pea, Lemon, Lemon verbena
+Background: #EFEEFC
+Liquid: #5145DB
+Ink: #17143E
+Price: 24 EUR
+
+PRODUCT 04 — CUCUMBER
+
+Name: Cucumber
+Subtitle: & elderflower
+Background word: Cucumber
+Calories: 7
+Sugar: 0g
+Volume: 330ml
+Batch: 404
+Fizz: Crisp
+Botanicals: Cucumber, Elderflower, Sea salt
+Background: #EAF5EE
+Liquid: #57B58C
+Ink: #15392A
+Price: 24 EUR
+
+Use appropriate product descriptions.
+Keep these values as configurable demo data.
+Do not present unverified nutritional values
+as verified commercial product information.
+
+==================================================
+08. PHOTOREALISTIC 3D SODA CAN
+==================================================
+
+This is the most important visual asset.
+
+Do not use a flat PNG as the primary desktop
+product. Do not use a plain coloured cylinder.
+
+Create a reusable realistic 330ml aluminium can.
+
+Geometry:
+
+- Cylindrical main body
+- Curved shoulder
+- Realistic narrowed upper neck
+- Rounded bottom edge
+- Recessed top lid
+- Raised metallic rim
+- Detailed pull tab
+- Concave base
+- Correct UV mapping
+
+Use a detailed GLB model if available.
+
+If no model exists, generate the geometry using
+THREE.LatheGeometry, custom meshes and UV mapping.
+
+Materials:
+
+- Brushed metallic aluminium
+- High-quality printed wrap label
+- Physically based rendering
+- Appropriate metalness and roughness
+- Condensation normal map
+- Tiny water droplets
+- Realistic specular highlights
+
+Create four interchangeable label textures.
+Each flavour has its own botanical illustration
+and consistent branding.
+
+Use high-quality original or licensed textures.
+
+Environment lighting:
+
+- Soft studio HDRI or procedural light environment
+- Large area key light
+- Soft rim light
+- Subtle fill light
+- Realistic metallic reflections
+
+Product must look like premium commercial
+photography rather than a basic game object.
+
+==================================================
+09. INTERACTIVE CAN PHYSICS
+==================================================
+
+Enable direct pointer and touch interaction.
+
+On pointer down:
+- Capture pointer
+- Change cursor to grabbing
+- Activate can manipulation
+- Calculate movement velocity
+
+On pointer move:
+- Rotate can along X and Y axes
+- Allow controlled tilt and dragging
+- Displace nearby liquid surface
+- Trigger ripples based on movement velocity
+
+On pointer release:
+- Release pointer capture
+- Apply spring-based return animation
+- Restore a stable floating position
+- Create a subtle secondary splash if appropriate
+
+Suggested initial parameters:
+
+const physics = {
+  rotationSensitivity: 0.006,
+  springStiffness: 110,
+  damping: 18,
+  maximumTilt: 0.5,
+  idleFloatAmplitude: 0.035,
+  idleFloatSpeed: 0.8
+};
+
+These are starting values, not source measurements.
+Tune them visually against the reference.
+
+Use useFrame() for smooth continuous rendering.
+
+Do not update React component state every frame.
+Store continuous physics values in refs.
+
+Idle animation:
+- Minimal vertical bobbing
+- Very subtle rotation
+- Natural liquid response
+- Continuous but restrained movement
+
+==================================================
+10. REALISTIC WATER SYSTEM
+==================================================
+
+Create a three-dimensional liquid environment,
+not a flat CSS rectangle or blue overlay.
+
+The water must visually intersect the soda can.
+
+Implement:
+
+A. WATER SURFACE
+
+Use a subdivided PlaneGeometry with a custom
+GLSL shader.
+
+Shader uniforms:
+
+uniform float uTime;
+uniform vec3 uLiquidColor;
+uniform float uAmplitude;
+uniform float uFrequency;
+uniform vec2 uImpactPosition;
+uniform float uImpactTime;
+uniform float uImpactStrength;
+
+Combine:
+- Low-amplitude wave motion
+- Directional waves
+- Circular impact ripples
+- Damped oscillation
+- Fresnel-based reflection
+- Specular highlights
+- Surface transparency
+- Subtle refraction
+
+Example conceptual displacement:
+
+float wave =
+  sin(position.x * 3.0 + uTime * 1.2) * 0.025 +
+  cos(position.z * 2.0 + uTime * 0.9) * 0.018;
+
+float distanceFromImpact =
+  length(position.xz - uImpactPosition);
+
+float ripple =
+  sin(distanceFromImpact * 18.0 -
+      uImpactTime * 8.0) *
+  exp(-distanceFromImpact * 2.5) *
+  exp(-uImpactTime * 1.8) *
+  uImpactStrength;
+
+position.y += wave + ripple;
+
+Expand the shader into a complete working
+implementation.
+
+B. WATER REFLECTION
+
+Implement reflected environmental lighting,
+product reflection and water-plane distortion.
+
+Use appropriate render targets, planar reflection,
+or an optimized physically convincing alternative.
+
+Avoid rendering feedback loops.
+Exclude the water mesh when capturing reflection
+and refraction render targets.
+
+C. UNDERWATER VOLUME
+
+Create a transparent tinted liquid region below
+the surface.
+
+Include:
+- Depth-based colour attenuation
+- Submerged product distortion
+- Rising micro-bubbles
+- Floating botanical fragments
+- Subtle caustic-like illumination
+
+D. SPLASH SYSTEM
+
+Create instanced droplets using an object pool.
+
+On impact:
+- Spawn droplets from the collision point
+- Apply upward and outward velocity
+- Apply gravity and drag
+- Reduce size over lifetime
+- Return droplets to the pool
+
+Desktop particle budget: approximately 80–200
+active splash droplets.
+Mobile particle budget: approximately 20–60.
+
+Use performance-based quality adjustments.
+
+Do not attempt expensive full fluid simulation
+unless it can maintain acceptable performance.
+
+The final effect should visually resemble the
+liquid behavior in the reference video.
+
+==================================================
+11. FLAVOUR TRANSITION ENGINE
+==================================================
+
+This is the signature animation.
+
+Product switching must never be a simple fade,
+carousel slide, or immediate texture swap.
+
+Create a coordinated GSAP timeline and shader
+transition controller.
+
+Transition state machine:
+
+idle
+  -> submergeOldProduct
+  -> liquidCover
+  -> switchTheme
+  -> revealNewProduct
+  -> impact
+  -> settle
+  -> idle
+
+Suggested timeline:
+
+0.00–0.20s
+- Selected miniature can highlights
+- Current product heading begins fading
+- Old can starts moving downward
+
+0.20–0.65s
+- New flavour liquid rises from the bottom
+- Animated curved waterline moves upward
+- Previous product becomes obscured
+- Underwater bubbles fill the scene
+
+0.65–1.00s
+- Swap can label texture
+- Swap botanical assets
+- Update product data
+- Interpolate environment colour and lighting
+- Update background typography
+
+1.00–1.50s
+- Liquid retreats to normal water level
+- New product enters from above
+- Product rotates approximately 25–40 degrees
+
+1.50–1.85s
+- Product makes contact with liquid
+- Trigger coordinated splash and droplets
+- Create expanding surface ripple
+- Scatter nearby botanical ingredients
+
+1.85–2.35s
+- Can returns toward upright position
+- UI typography becomes sharp and visible
+- Nutrition details animate into position
+- Carbonation needle moves to new value
+
+2.35–2.70s
+- Physics settle
+- Idle movement resumes
+- Interaction becomes available again
+
+Use suitable easing:
+
+power2.inOut
+power3.out
+sine.inOut
+controlled spring or elastic settling
+
+Prevent competing transition timelines.
+
+Use an interrupt-safe controller that either
+queues the latest selected flavour or safely
+finishes the current animation before switching.
+
+Animate all theme variables consistently.
+Never allow the screen to flash white or black
+during a flavour transition.
+
+==================================================
+12. FLOATING BOTANICAL INGREDIENTS
+==================================================
+
+Every flavour must have unique botanical assets.
+
+Rhubarb:
+- Rhubarb stem pieces
+- Pink grapefruit slices
+- Green leaves
+- Small peppercorn fragments
+
+Passionfruit:
+- Passionfruit halves
+- Lime slices
+- Lime leaves
+- Small seeds
+
+Indigo:
+- Blue butterfly pea petals
+- Lemon slices
+- Lemon verbena leaves
+
+Cucumber:
+- Cucumber slices
+- Elderflower blossoms
+- Green botanical fragments
+
+Use original, licensed, or procedurally generated
+3D assets.
+
+Apply buoyancy-inspired motion.
+Ingredients rotate slowly and respond subtly
+to product impacts.
+
+Keep the composition visually balanced.
+Avoid overcrowding the product.
+
+==================================================
+13. PRODUCT INFORMATION INTERFACE
+==================================================
+
+Top-left navbar:
+
+sprig. logo
+Flavours
+Stockists
+Sound off / Sound on
+Bag with live quantity badge
+
+Product heading:
+
+N°01 / 04 — SPARKLING BOTANICAL SODA
+Rhubarb
+& pink peppercorn
+
+Specification glass card:
+
+BOTANICALS | ingredient list
+
+SUGAR | 4g
+PER CAN | 330ml
+
+BATCH | No.112
+FIZZ | Lively
+
+Use:
+- Thin horizontal separators
+- Soft translucent background
+- backdrop-filter: blur(12px)
+- Minimal shadow
+- Approximately 12–16px corner radius
+
+Top-right calorie counter:
+
+PER CAN
+21 kcal
+
+The number uses a heavy serif.
+The kcal label uses italic serif.
+
+Carbonation gauge:
+
+Build an animated SVG semicircular gauge.
+
+Include:
+- Thin tick marks
+- Coloured progress arc
+- Rotating needle
+- Central pivot point
+- FLAT and WILD labels
+- CO2 value
+- Fizz description
+
+Animate the needle when flavours change.
+
+Use valid accessible labels and meaningful
+semantic HTML.
+
+==================================================
+14. PRODUCT SELECTOR
+==================================================
+
+At the bottom center, implement four miniature
+photorealistic soda cans.
+
+Order:
+Rhubarb
+Passion
+Indigo
+Cucumber
+
+Place them on a thin translucent shelf.
+
+Every thumbnail:
+- Displays its own real label
+- Has a clear accessible button
+- Subtle hover lift
+- Soft contact shadow
+- Selected state indicator
+
+The active can may sit slightly higher.
+
+Hover animation:
+translateY(-8px)
+scale(1.08)
+
+On selection:
+- Trigger the full liquid transition
+- Update selected flavour state
+- Animate the selector highlight
+- Update URL query parameter if useful
+
+Support keyboard navigation and touch.
+
+Do not replace this with generic colour circles,
+text tabs, or an ordinary image carousel.
+
+==================================================
+15. PRICE AND ADD-TO-CART
+==================================================
+
+Position bottom-right.
+
+Text:
+12 × 330 ML
+€24
+
+White organic pill-shaped CTA:
+"Add a 12-pack"
+
+Include a circular coloured plus icon using
+the current flavour accent.
+
+On click:
+- Add one 12-pack of the active flavour
+- Update the cart badge
+- Trigger button feedback
+- Open the cart drawer
+
+Use consistent currency calculations.
+Store monetary amounts as integer cents.
+
+==================================================
+16. CART DRAWER — YOUR FRIDGE
+==================================================
+
+Create a functional right-side shopping drawer
+matching the reference.
+
+Desktop width:
+clamp(380px, 38vw, 520px)
+
+Height:
+100dvh
+
+Background:
+soft off-white with a subtle flavour tint
+
+Open animation:
+- Right-to-left spring slide
+- 0.4–0.6 second transition
+- Background blur and tinted overlay
+- Lock background interaction
+
+Header:
+"Your fridge"
+Total cans counter
+Close button
+
+Implement focus trapping, Escape-to-close,
+and restoration of focus to the opening button.
+
+Drawer contents should scroll independently.
+
+==================================================
+17. INTERACTIVE REFRIGERATOR DISPLAY
+==================================================
+
+Recreate the miniature black refrigerator
+visible near the top of the cart drawer.
+
+Build:
+- Dark metallic casing
+- Rounded corners
+- Internal white LED light strip
+- Soft reflective shelf
+- Interior ambient lighting
+- Miniature soda cans
+
+Each purchased pack adds one shelf row
+containing twelve miniature cans.
+
+For large orders, use an internally scrollable
+fridge display or sensible visual virtualization.
+
+For a mixed pack, show the actual selected
+flavours in their corresponding order.
+
+Animate cans entering the fridge when a pack
+is added.
+
+Do not use a generic shopping bag illustration.
+
+==================================================
+18. CART ITEM FUNCTIONALITY
+==================================================
+
+Every item contains:
+
+- Product thumbnail
+- Product or pack name
+- Pack size
+- Price
+- Minus button
+- Quantity
+- Plus button
+- Remove interaction
+
+Support:
+- Increasing quantity
+- Decreasing quantity
+- Removing products
+- Multiple flavours
+- Mixed packs
+- Empty cart state
+- Persistent cart using Zustand persist
+
+Cart structure:
+
+interface CartItem {
+  id: string;
+  type: "single" | "mixed";
+  flavours: FlavourId[];
+  quantity: number;
+  unitPriceCents: number;
+}
+
+==================================================
+19. CUSTOM 12-PACK BUILDER
+==================================================
+
+Recreate the beige cardboard carton
+from the reference.
+
+Title:
+"Mix a 12-pack"
+
+Counter:
+0 / 12 · €26
+
+Grid:
+6 columns
+2 rows
+12 individual recessed slots
+
+Visual appearance:
+- Kraft cardboard texture
+- Rounded recessed pockets
+- Inner shadows
+- Subtle realistic depth
+- Premium physical packaging feel
+
+Below the carton, display all four miniature
+flavour cans as selectable buttons.
+
+When a user selects a flavour:
+- Place that can into the next empty slot
+- Animate from the selector into the slot
+- Update counter
+- Update selected pack composition
+
+Allow clicking a filled slot to remove its can.
+
+Provide:
+"FILL THE REST AT RANDOM"
+"EMPTY"
+
+Random fill:
+- Populate remaining empty slots
+- Do not overwrite already selected cans
+
+Empty:
+- Reset all twelve slots
+
+Add mixed pack button:
+- Disabled until exactly twelve slots are filled
+- Enabled once complete
+
+When clicked:
+- Add a mixed pack priced at €26
+- Animate cans into the fridge display
+- Reset pack builder
+- Update total and cart quantity
+
+Do not allow more than twelve cans per pack.
+
+==================================================
+20. CHECKOUT AND ORDER SUMMARY
+==================================================
+
+Display:
+
+Subtotal
+Can deposit
+Delivery
+Total
+Checkout
+
+Reference demo calculation:
+
+Standard 12-pack = €24.00
+Mixed 12-pack = €26.00
+24 cans × €0.15 deposit = €3.60
+Demo delivery = €0.00
+Total = €53.60
+
+Make the deposit and delivery rules configurable.
+
+For the initial implementation, provide an
+explicitly labelled demo checkout.
+
+Use a Next.js API route to validate cart input
+and calculate authoritative demo totals.
+
+Validate:
+- Product identifiers
+- Pack sizes
+- Quantity
+- Mixed pack composition
+- Server-side pricing
+
+Do not collect real payment card information.
+
+Do not claim a payment succeeded or a real order
+was placed unless a real payment provider and
+order backend have been configured.
+
+After successful demo submission:
+
+- Replace drawer contents with confirmation
+- Animate three miniature soda cans into view
+- Display large serif heading "Cheers."
+- Generate demo order reference
+- Display total cans and order total
+- Show "Back to the drink" button
+- Clear the completed demo cart
+
+==================================================
+21. AUDIO EXPERIENCE
+==================================================
+
+Sound is off by default.
+
+Use Web Audio API after user interaction.
+
+Optional sound effects:
+- Water splash
+- Carbonation bubbles
+- Soft product selection click
+- Cart confirmation
+
+Synchronize sound with visual impact.
+
+Provide a working sound toggle.
+Persist sound preference.
+
+Do not autoplay sound before permission.
+Do not use copyrighted background music.
+
+If audio assets are unavailable, use procedural
+sound generation or gracefully disable the
+unavailable effect.
+
+==================================================
+22. RESPONSIVE MOBILE DESIGN
+==================================================
+
+Create a deliberate mobile composition,
+not a scaled-down desktop screenshot.
+
+Mobile:
+- Compact transparent navbar
+- Product title and subtitle at the top
+- Main can centered prominently
+- Smaller background typography
+- Compact nutrition information
+- Liquid environment behind product
+- Horizontal miniature flavour selector
+- Easy-to-reach bottom add-to-cart CTA
+- Full-screen or near-full-screen cart drawer
+
+Preserve the immersive visual identity.
+
+Enable touch rotation and dragging.
+Use touch-action only where appropriate.
+Do not interfere with normal drawer scrolling.
+
+Ensure:
+- Minimum 44px touch targets
+- No horizontal overflow
+- Safe-area inset support
+- 100dvh viewport sizing
+- Readable text
+- Accessible keyboard interaction
+
+==================================================
+23. PERFORMANCE OPTIMIZATION
+==================================================
+
+Target smooth motion on capable desktop and
+modern mobile devices.
+
+Use:
+
+- Adaptive device pixel ratio
+- InstancedMesh for particles
+- Shared geometries and textures
+- Compressed GLB where practical
+- WebP or KTX2 textures where appropriate
+- Asset preloading
+- Lazy-loading secondary components
+- Efficient shader uniforms
+- Object pooling
+- Proper GPU resource disposal
+- Page visibility detection
+- Reduced-motion support
+
+Suggested quality tiers:
+
+HIGH
+Full reflection, detailed water, high particles.
+
+MEDIUM
+Lower reflection resolution, fewer particles.
+
+LOW
+Simplified water shader, static environmental
+reflection, reduced ingredients.
+
+FALLBACK
+High-quality product image with lightweight
+CSS or Canvas animation when WebGL is unsupported.
+
+The fallback must still allow flavour switching,
+cart interaction and demo checkout.
+
+Do not make the entire website unusable
+when WebGL fails.
+
+==================================================
+24. ASSET CREATION AND VALIDATION
+==================================================
+
+Inspect all project assets before implementation.
+
+If the original product assets are unavailable:
+
+- Create original botanical label textures
+- Generate a procedural 3D can
+- Create procedural condensation details
+- Generate or construct botanical geometry
+- Use original or properly licensed assets
+
+Do not reference imaginary files.
+Do not leave missing GLB or texture URLs.
+Do not use broken external image links.
+Do not rely on inaccessible private APIs.
+
+Every required asset must exist in the project
+or be generated by functioning code.
+
+Document any visual asset approximations.
+
+If commercial ownership or brand permission
+is not established, treat Sprig as a reference
+and use configurable demo branding.
+
+==================================================
+25. ACCESSIBILITY AND SEO
+==================================================
+
+Use semantic HTML.
+Provide descriptive accessible labels.
+Support keyboard navigation.
+Ensure readable text contrast.
+Respect prefers-reduced-motion.
+
+Keep essential product and checkout information
+outside the WebGL canvas.
+
+Implement:
+
+- Page title
+- Meta description
+- Open Graph metadata
+- Favicon
+- Product structured data for appropriate
+  verified or clearly identified demo content
+
+Avoid fake stockists, reviews, nutritional
+claims and real business addresses.
+
+==================================================
+26. TESTING AND QUALITY ASSURANCE
+==================================================
+
+After creating the files, run:
+
+npm install
+npm run lint
+npx tsc --noEmit
+npm run build
+
+Start the local development server:
+
+npm run dev
+
+Inspect the rendered website using available
+browser testing tools.
+
+Test viewport sizes:
+
+1440 × 900
+1206 × 720
+1920 × 1080
+768 × 1024
+390 × 844
+360 × 800
+
+Functional acceptance tests:
+
+1. All four flavour transitions work.
+2. Can responds to drag and touch.
+3. Water reacts to product movement.
+4. No missing assets.
+5. Cart drawer opens and closes correctly.
+6. Quantity buttons update totals.
+7. Mix builder accepts exactly twelve cans.
+8. Random fill and empty functions work.
+9. Mixed pack appears correctly in fridge.
+10. Demo checkout validates server-side.
+11. Confirmation state works.
+12. Mobile layout has no horizontal overflow.
+13. WebGL fallback works.
+14. No unresolved TypeScript errors.
+15. Production build completes successfully.
+
+Fix errors before declaring completion.
+
+Do not claim tests passed unless executed.
+
+==================================================
+27. FINAL EXECUTION INSTRUCTIONS
+==================================================
+
+Do not respond with a project plan only.
+
+First inspect the reference video and existing
+workspace.
+
+Then create the application and required assets.
+
+Implement the complete product experience,
+liquid animations, interaction systems,
+product selector, shopping cart, mixed pack
+builder, and demo checkout.
+
+If a project already exists, preserve unrelated
+functionality and work within that project.
+
+Prioritize visual fidelity to the reference.
+
+Do not substitute the requested experience with
+a generic template.
+
+Do not leave TODO placeholders for core features.
+
+Use procedural implementations when external
+3D assets are missing.
+
+Review the finished application visually.
+
+If browser or deployment tools are available,
+provide a working preview.
+
+Deliver:
+- Complete Next.js source code
+- All required assets
+- Working installation instructions
+- README
+- Production build
+- ZIP archive if supported
+- Clear description of verified functionality
+- Any remaining limitations
+
+The final result must be an immersive,
+interactive 3D botanical soda shopping website,
+not simply a website about botanical soda.
+
+BEGIN IMPLEMENTATION NOW.

@@ -1,0 +1,138 @@
+SPRIG V7.1 — TARGETED FINAL REFINEMENT
+Existing project only | Vite + React + TypeScript + imperative Three.js + GSAP + Web Audio
+
+1. EXECUTION CONTRACT
+Inspect the existing intro, selected-flavour store, hero drop controller, navbar and audio engine before editing. This addendum supersedes conflicting V7 instructions only for intro colours/assets, intro flavour selection and audio controls. Preserve the current hero, cardless fizz gauge, cart, catalogue, collection, footer, checkout, architecture and working animations. Do not migrate or rebuild. Take a checkpoint if supported. Implement actual changes in one request, in isolated internal passes, then verify. File names and code below are integration patterns: reconcile with the actual installed versions and APIs rather than adding duplicate stores or renderers. No paid API required.
+
+2. VISUAL CONTRACT — DARK BOTANICAL STUDIO INTRO
+The latest preview has washed-out pastel quadrants, flat geometric fruit, polygon flowers and an almost white lid. Replace those visual approximations, not the working interaction. Keep centred top-down real aluminium lid with genuine pull tab, four flavour-coloured outer collar segments, and the Sprig logo only. No visible instructional copy, sound controls or additional overlays in the opener. Keyboard-accessible entry and a bypass on focus/failure remain available.
+Use richer matte studio colours with subtle directional illumination, not black nightclub lighting or glowing gradients. Suggested starting palette (art direction, not measured):
+  upper left RHUBARB #6F203C / highlight #A74A63
+  upper right PASSION #80500C / highlight #B9812D
+  lower left INDIGO #30245E / highlight #6253A5
+  lower right CUCUMBER #194B3B / highlight #417D66
+Use readable light logo if needed. A restrained soft central seam may unify the four fields; keep each quadrant clearly identifiable. Do not flatten the lid into white or obscure its stamped geometry. Neutral softbox environment reflections, balanced exposure, brushed metal roughness, distinct rim highlights and actual recessed/raised details. Keep the same physical lid mechanism and four-colour collar. Do not tint the whole aluminium face like plastic.
+
+3. INGREDIENT ASSETS AND REALISM
+Replace each polygon/clip-art ingredient with real locally available photographs or detailed textured 3D models. For intro-only decorative assets, high-resolution transparent photography is a practical superior option to crude procedural meshes. This is not a replacement for the interactive 3D lid or hero. Keep shadows consistent with the stage light, realistic scale, natural surface moisture, contact/occlusion cues, and restrained drift. No identical outlined bubble dots. Ingredients should stay away from the central tab hit area and logo.
+Rhubarb: moist cut rhubarb stems, grapefruit wedge with visible pulp and rind, a few peppercorns.
+Passion: passionfruit half with realistic wet seeds and pulp, lime slice and leaf.
+Indigo: real butterfly pea flower with curved petals and veins, lemon slice.
+Cucumber: moist cucumber cross-section, small elderflower clusters with realistic petals.
+Use actual image-generation capability if available, otherwise original/rights-cleared local photos or textured geometry. Never invent a file or claim to have generated a photo when only a polygon was rendered. Keep source media reference-only; do not embed competitor logos. Validate transparent edges, alpha and resolution. If an asset is missing, use fewer credible elements, not a toy placeholder. For HTML image layers use object-fit:contain, realistic cutouts and separate soft shadow (not heavy sticker outlines); for WebGL use correctly colour-managed textures and subtle geometry thickness where needed. Animate decorative objects via transforms, not full-size image repaint. Prefer a handful of hero ingredients to particle clutter.
+
+Example CSS (adapt actual component structure):
+.intro-stage { position:fixed; inset:0; isolation:isolate; overflow:hidden; display:grid; place-items:center; }
+.intro-zones { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.intro-zone { position:relative; overflow:hidden; border:0; min-width:0; cursor:pointer; background:radial-gradient(ellipse at 60% 45%,var(--zone-light),var(--zone-dark) 85%); }
+.intro-zone[data-selected=true] { box-shadow:inset 0 0 0 2px #ffffff85; }
+.intro-zone:focus-visible { outline:2px solid white; outline-offset:-5px; }
+.intro-ingredient { position:absolute; width:clamp(64px,22vw,230px); height:auto; object-fit:contain; pointer-events:none; filter:drop-shadow(4px 12px 12px #0003); }
+.intro-lid { position:relative; z-index:2; width:min(64vw,52svh,460px); aspect-ratio:1; }
+.intro-logo { position:absolute; z-index:3; top:max(24px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); color:#fff; pointer-events:none; }
+@media(prefers-reduced-motion:reduce){.intro-ingredient{animation:none!important;transform:none!important;}}
+Use actual art direction and test 360/390/430px mobile, landscape and desktop. Can lid must not be oversized or washed out. Do not apply CSS filter globally to the WebGL canvas.
+
+4. QUADRANT FLAVOUR SELECTION — CORRECT HANDOFF
+User tap on any colour/ingredient zone selects its associated flavour; central pull tab opens the can. A colour tap selects and prepares the matching product, without adding labels or forcing a second mandatory step beyond the existing opener. Default remains valid existing flavour or Rhubarb. Provide subtle selected feedback and optional tab/collar highlight. On opening, freeze the chosen flavour and reveal/drop THAT can from above. No incorrect first default can frame, no extra duplicate drop, no wrong music theme. On selection do not run the normal hero flavour-switch animation behind the intro. Prepare the selected texture/model/theme, then commit atomically before the hero appears. Reuse the actual hero drop and impact controller. If user skips, show selected product in canonical idle pose. If the user intends a direct quadrant-to-entry shortcut, only implement it as an explicit interaction that uses the same commit path; never allow both triggers to race.
+
+TS/TSX pattern (adapt aliases to existing data, not new IDs):
+const zones = [
+ {id:'rhubarb', dark:'#6F203C', light:'#A74A63', label:'Rhubarb and pink peppercorn'},
+ {id:'passion', dark:'#80500C', light:'#B9812D', label:'Passionfruit and lime leaf'},
+ {id:'indigo', dark:'#30245E', light:'#6253A5', label:'Butterfly pea and lemon'},
+ {id:'cucumber', dark:'#194B3B', light:'#417D66', label:'Cucumber and elderflower'},
+] as const;
+// In existing intro controller, selectedRef is authoritative during entry.
+// Map zone IDs to actual product IDs before use.
+function selectIntroFlavor(id: ProductId) {
+ if (entryInProgress.current) return;
+ selectedRef.current = id;
+ setIntroSelection(id); // visual feedback; do not start hero transition
+ preloadFlavor(id); // real existing asset preloader; catch errors, avoid stale commits
+}
+async function commitEntry() {
+ if (entryInProgress.current) return;
+ entryInProgress.current = true;
+ const id = selectedRef.current;
+ try {
+   // unlock audio synchronously from gesture in caller, respecting user preference
+   await prepareSelectedFlavorWithTimeout(id);
+   if (entryCancelled.current) return;
+   commitFlavorWithoutSwitchAnimation(id);
+   await playExistingTabCrackAndReveal();
+   if (entryCancelled.current) return;
+   // Set can ABOVE water before first visible hero frame, not below or at idle.
+   hero.setEntryStartPose();
+   showHero();
+   await hero.startEntryDropOnce();
+ } catch (error) { showAccessibleHeroFallback(id); }
+ finally { finishEntryAndReleaseLocks(); }
+}
+// Implement all referenced integration methods using existing controller; not literal unresolved stubs.
+// Zone JSX: <button type="button" className="intro-zone" aria-label={zone.label}
+// aria-pressed={selection===zone.id} data-selected={selection===zone.id}
+// onClick={()=>selectIntroFlavor(zone.id)} style={{'--zone-dark':zone.dark,'--zone-light':zone.light} as React.CSSProperties}>...</button>
+Keep the lid interactive above zones. No decorative image intercepts pointer input. Test taps on all four zones, rapid taps, keyboard, skip, asset failure, and normal subsequent flavour switching. Session behaviour remains as V7.
+
+5. NAVBAR — SEPARATE MUSIC ON/OFF AND ORIGINAL SFX
+The latest screenshot has a speaker icon but missing original water/drag effects. Preserve a small speaker/mute control for interaction sounds, and add a distinct compact ON/OFF music switch in the same navbar line. Reuse the previously supplied tactile translucent switch reference; no large After Hours slider in the hero. Music switch controls flavour-specific music plus the existing optional audio-reactive After Hours mode; it must NOT disable SFX. Speaker button controls SFX independently; if it was previously global mute, migrate semantics explicitly with accessible labels, do not leave conflicting hidden mute logic. No audio or toggle in the intro itself. Restore original four music tracks where available, not new generic loops. Music OFF by default unless already explicitly enabled in this session; no autoplay on page load. Browser audio unlock must occur on a real user gesture. If space is tight, compress navbar links into an accessible menu, never overlap logo/Bag or hide both audio controls.
+
+TSX pattern:
+<button type="button" className="nav-sfx" aria-label={sfxEnabled?'Mute interaction sounds':'Enable interaction sounds'} aria-pressed={sfxEnabled} onClick={toggleSfx}><SpeakerIcon muted={!sfxEnabled}/></button>
+<button type="button" role="switch" aria-checked={musicEnabled} aria-label="Flavour music" className="nav-music-switch" data-on={musicEnabled} onClick={toggleMusic}>
+ <span className="nav-music-label">{musicEnabled?'ON':'OFF'}</span><span aria-hidden="true" className="nav-music-thumb"/>
+</button>
+.nav-music-switch{position:relative;width:70px;min-width:70px;height:44px;border-radius:999px;border:1px solid #8883;background:color-mix(in srgb,var(--ink) 14%,var(--scene-bg));cursor:pointer;}
+.nav-music-thumb{position:absolute;left:4px;top:7px;width:28px;height:28px;border-radius:50%;background:linear-gradient(140deg,#fff,#ffffff80);box-shadow:0 2px 5px #0003;transition:transform .3s cubic-bezier(.2,.75,.25,1);}
+.nav-music-label{position:absolute;right:7px;top:50%;transform:translateY(-50%);font:600 9px/1 system-ui;}
+.nav-music-switch[data-on=true]{background:color-mix(in srgb,var(--accent) 70%,var(--scene-bg));}
+.nav-music-switch[data-on=true] .nav-music-thumb{transform:translateX(32px);}
+.nav-music-switch[data-on=true] .nav-music-label{right:auto;left:7px;}
+.nav-music-switch:focus-visible,.nav-sfx:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+Adjust dimensions for existing navbar; maintain 44px touch targets. Use existing icon library. Keep all controls accessible and avoid clipping at 360px.
+
+6. AUDIO ENGINE — RESTORE WATER AND CAN SOUNDS, NO HISS
+Inspect the actual previous audio implementations and event connections. Restore existing original audio assets/functions where they were accidentally disconnected. Keep a single AudioContext owner; no duplicate engines from StrictMode. Two independent gain buses: music sources -> analyser -> musicGain -> master; finite SFX sources -> sfxGain -> master; master -> limiter/destination. Music analyser must analyse music, not SFX. Do not connect any source twice. Unlock/resume only on an intentional gesture, no permission bypass. Preserve mute state and correct UI. Restore realistic splash on actual can-water collision, soft slosh during drag/tilt/rotation, short fizz on opening, subtle underwater whoosh during flavour switch, ice/can taps and cart sounds. Idle may have sparse low-level, rights-cleared natural liquid events if desired, but never continuous broadband noise or constant radio shhh. If existing ambient loop caused hiss, remove it and use finite event sounds with randomized cooldown. No music when toggle OFF, but SFX remain available when speaker enabled.
+
+TS integration pattern:
+const musicGain = ctx.createGain(); const sfxGain = ctx.createGain();
+// Use the existing master node; connect buses once during engine init.
+musicGain.connect(master); sfxGain.connect(master);
+function rampBus(bus:GainNode, enabled:boolean, volume:number) {
+ const t=ctx.currentTime; const p=bus.gain;
+ if(typeof p.cancelAndHoldAtTime==='function')p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t);}
+ p.linearRampToValueAtTime(enabled?volume:0,t+.08);
+}
+// Start/stop music through existing track manager, crossfade on committed flavour change.
+// Mute SFX independently; cancel scheduled sounds on mute and page hide.
+let lastSlosh=-Infinity;
+function onCanMotion(speed:number, touchingWater:boolean) {
+ if(!sfxEnabled || !touchingWater || ctx.state!=='running')return;
+ const t=ctx.currentTime;
+ if(speed>motionThreshold && t-lastSlosh>.28){lastSlosh=t;playExistingSlosh(Math.min(1,speed/velocityReference));}
+}
+// motionThreshold and velocityReference must match real physics units; calculate speed using dt.
+// Trigger impact once from actual downward rim-water crossing, not every frame.
+// Use original local decoded buffers when present. For missing SFX, implement finite synth envelopes
+// or original licensed audio assets; do not use a permanent noise oscillator. Stop/disconnect nodes.
+// If a short filtered noise splash is used, limit it to an event envelope and stop in <0.6s.
+Keep music crossfades and audio-reactive dance working for all four flavours. Pause or suspend on hidden tab and clean up nodes/timers on unmount. Prevent overlapping splash spam and unpleasant clipping. Test through real browser audio if available; do not claim subjective audio quality from a build test alone.
+
+7. TARGET FILES AND ACCEPTANCE
+Locate actual equivalents of LoadingScreen.tsx / CanOpening.tsx, intro CSS, CanLidRig, experienceStore.ts, Experience.tsx, Navbar.tsx, useAudio.ts, audio manager, CanPhysics and SplashParticles. Change only necessary files. Existing assets and cart must not be deleted.
+Acceptance:
+- Dark four-colour opening with recognizable realistic botanical elements, crisp physical lid, logo only.
+- Each quadrant selects the correct product; central opener reveals matching can falling from above once, with correct theme and splash.
+- Touch, mouse, keyboard, reduced motion and failure bypass work; no stuck overlay.
+- Separate compact navbar music ON/OFF and SFX control; test all four music/SFX combinations.
+- Drag/tilt water sounds and impact restored, no hiss in idle, no forced autoplay.
+- Four original music identities and flavour switching survive; cardless gauge, catalogue, collection, cart and checkout unchanged.
+- Test 360x800, 390x844, 430x932 and desktop; no overlaps or horizontal overflow.
+- Run actual typecheck/build and available browser tests; report changes, verified results and limitations. If photorealistic assets are unavailable, say so and provide clean fallback, not fake claims. Do not stop at explanation.
+
+8. VISUAL REFERENCES & ASSETS (END)
+Use already available project media and latest preview if accessible. No duplicate uploads needed by default. Latest intro screenshot 33591.png: negative example of washed-out lid and geometric fruit; latest hero 33590.png: navbar and current hero baseline. Existing original hero video: water impact and motion benchmark. Existing 33196.jpg tactile ON/OFF switch: design reference, not a production asset. Existing Sprig label artwork and original audio files: preserve and reuse.
+Asset-generation brief (only if needed): create separate photorealistic studio cutouts of the listed ingredients, no text or logos, neutral softbox illumination, natural wet texture and accurate organic geometry, transparent background, adequate resolution for retina intro. For a composite background, use dark rich quadrant colours and realistic ingredient photography with central empty circular space for actual 3D lid. Do not use a rendered flat lid as the interactive model. Register real generated files in the asset map only after verifying their existence. Reuse existing references rather than attaching unrelated images.
+
+END — Implement this targeted pass, then final QA. Do not rebuild.

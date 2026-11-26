@@ -1,0 +1,45 @@
+{
+  "referenceOnly": true,
+  "sources": [
+    {
+      "path": "references/ssstwitter.com_1795534752305.mp4",
+      "role": "original hero commercial reference",
+      "sha256": "126f58b3a6b084e72d8f1457082f680d05931793da94c256a5fa42e2d7e4fe44"
+    },
+    {
+      "path": "references/33191.png",
+      "role": "current mobile hero",
+      "sha256": "f2029f12d9b8cf105796688baf852f3074a2bf42e0b6b2f23e7818ddbf241c79"
+    },
+    {
+      "path": "references/33190.jpg",
+      "role": "circular gauge style",
+      "sha256": "7096067c1b0c099ed8f10944643117914a3b653dc58a6f12127e6cdb0753293b"
+    },
+    {
+      "path": "references/33192.png",
+      "role": "bad liquid transition",
+      "sha256": "aced09c032e3b641220728f61b431c2ae6326520919373d460aed4bbdb62d00b"
+    },
+    {
+      "path": "references/33193.jpg",
+      "role": "four products composition",
+      "sha256": "5b043630c889f9fa21ffa36531889abf73665903aef2e6d25b6cc2457530094f"
+    },
+    {
+      "path": "references/33194.mp4",
+      "role": "split product catalog video",
+      "sha256": "4e047132c8282c0d4cc8b31b0ed807b11e6f0ee3d89608dfc75f793057477adb"
+    },
+    {
+      "path": "references/33195.jpg",
+      "role": "condensation reference",
+      "sha256": "d02702ef84e3066b35064b2ed984d97f477f1695eeb648f460a4a390e66a2f80"
+    },
+    {
+      "path": "references/33196.jpg",
+      "role": "tactile switch UI",
+      "sha256": "f36f56bd589839064842a79ddcf5337c55e8dec9cbab1954b78959919245f9e3"
+    }
+  ]
+}

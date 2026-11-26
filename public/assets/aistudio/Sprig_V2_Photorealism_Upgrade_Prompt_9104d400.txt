@@ -1,0 +1,440 @@
+SPRIG V2 — PHOTOREALISM & CINEMATIC FLUID UPGRADE
+PATCH PROMPT FOR THE EXISTING GOOGLE AI STUDIO APPLICATION
+JavaScript / JSX / CSS / Three.js / GLSL / GSAP
+Reference: original 27.328-second 1206x720 Sprig video + two current mobile screenshots.
+
+====================================================================
+01. NON-NEGOTIABLE EXECUTION CONTRACT
+====================================================================
+Act as a senior technical artist, product photographer, real-time rendering engineer, fluid VFX artist and JavaScript creative developer. Upgrade the EXISTING working app in place. This is not a new website request. Do not restart the project, redesign its brand/layout, replace the shopping system or remove features. Preserve working navigation, sound settings, product selection, cart state, quantities, mixed-pack builder, pricing, confirmation and responsive behavior. Inspect the existing source, package.json, public assets, render pipeline, store and components before editing. If the current Google AI Studio project uses Vite + React, KEEP Vite; if Next.js, KEEP Next.js. No framework migration. Use JavaScript, JSX, CSS and GLSL; no TypeScript conversion. Prefer currently compatible library versions. No paid API required at runtime. No fake completion statements.
+
+The screenshot shows the current result is visually functional but looks like a stylized 3D prototype. The intended target is a live-action premium beverage advertisement: real thin aluminium, premium printed botanical labels, genuine condensation, water with visible optical depth, reflected objects, turbulent splash sheets, physically believable droplets, bubbles, real ingredients, and highly realistic fridge/carton product presentation. Every asset needs to look as though photographed with the same camera and studio lighting. Keep the real interaction. The reference video is the visual authority, not an asset to autoplay as the website background.
+
+Deliver actual modified source and local assets in the workspace, not another plan. If an external asset cannot be obtained, implement the best functioning substitute and explicitly state the limitation. Do not invent asset URLs, download unauthorized proprietary files, claim exact source-code recovery or silently replace difficult effects with CSS cartoons. For commercial publishing use original or properly licensed artwork, product models and brand identity; reference branding is demo only unless authorized. A video cannot reveal the original renderer or guarantee frame-identical results. Do not promise live fluid simulation identical to an offline commercial render.
+
+FIRST: create a safe checkpoint if the environment supports it; inspect the app; take baseline desktop/mobile screenshots; identify where every current artifact is created. Preserve existing saved state and app behavior. Make changes in focused modules. Finish each stage with visual and functional checks. If build/asset-generation tools are not available, clearly identify what could not be performed rather than claiming success.
+
+====================================================================
+02. REFERENCE FRAME ANALYSIS — WHAT TO MATCH
+====================================================================
+The original recording is 1206 x 720 and 27.328 seconds long. These are observed approximate reference timestamps, not the site's original program timings. Use frame comparison before and after changes.
+
+0.0s / 1.4s: Rhubarb scene. Original product is a slender, tall silver aluminium can with a rich red botanical illustration: rhubarb stems, grapefruit cross-section, leaves and a printed wrap. Upper metal shoulder and recessed top are highly reflective; water beads visibly catch highlights. The can extends BELOW the surface: lower label/body is still visible through the pink liquid, with distortion and attenuation. The huge muted background word is seen behind the can; its reflected/refracted appearance changes at water. A bright reflective water plane extends in perspective from around y410 to its frontal edge around y514. The product meets that plane near the front; circular waves surround it. Lower section is a transparent tinted cross-section, not a matte ocean floor. Large top-left title, glass info card, right kcal and pressure gauge stay readable. Tiny selectable cans sit on a narrow shelf.
+2.1s–2.7s: Amber liquid crosses the viewport with small suspended dark particles, bubbles, uneven animated waterline, light distortions. Not a uniform full-screen gradient. UI anchored elements remain stable where visible.
+3.4s: New golden environment clears; large Passion background lettering, golden reflective surface, lime and passionfruit pieces. Product is temporarily out of frame.
+4.1s–4.7s: New can enters tilted and strikes surface, with real-looking liquid sheet/fan, streams, large and tiny droplets, ingredients displaced, ripples. Can rocks and rotates, then comes upright.
+5.4s–6.5s: Can settles, rich fruit art and metal shoulder visible, reflective water and submerged lower body still present.
+7.4s–8.3s: Indigo liquid covers most of viewport; irregular liquid edge retreats. Blue/violet scene revealed.
+9.4s–10.5s: New blue can enters with tilt, impact splash, droplets, lemon/flower botanicals; then steadies.
+11.7s–12.8s: Green liquid sweeps over screen; small dark botanical fragments, refractive underwater look; clears to green environment.
+13.7s–14.6s: Green can lands at an angle, dense irregular splash, droplets of different sizes, expanding ripples and rocking motion. Cucumber slices have thickness, green rind and interior detail. Avoid paper-flat discs.
+15.5s–16.5s: Fridge drawer open on right, main scene remains visible behind tinted blur. Fridge is a compact black case with bright top light and tiny real-label cans. Carton is a beige 6-by-2 moulded insert.
+19.5s–22.5s: Individual mixed-pack slots fill with miniature products, then a mixed shelf appears; normal and mixed pack rows remain readable.
+24.4s–26.2s: Scroll to totals and checkout. Confirmation shows three angled small cans and Cheers heading. Preserve layout and workflow.
+
+CURRENT MOBILE SCREENSHOT A: fridge layout is functional; both rows contain 12 cans, but miniature product art uses simplified white-gradient bodies and tiny logo, shelves and cardboard have a uniform synthetic gradient. Carton has repetitive rounded depressions but little real fibre/material detail. Upgrade visuals without changing pack logic or the 6x2 arrangement.
+CURRENT MOBILE SCREENSHOT B: giant pale can overlaps title/subtitle/metadata; near-white label is overexposed with weak text and missing rich illustration, the lower body seems to end above/between water layers instead of being clearly visible submerged. Water occupies most lower viewport as a cloudy, flat pink wave texture; simple circular bubble sprites are obvious. Bottom selector uses simplified nonmatching product artwork; no realistic ingredient depth. Header, bottom CTA and selector are usable; preserve them, correct sizes/layering.
+
+Visual benchmark from original desktop frame: rim around y194, can width about 175 px (14.5% width), water horizon around y410 and near frontal edge around y514, submerged body visible to roughly y650. These are approximate image-space measurements, not mobile coordinates. Do NOT reproduce the current oversized mobile can. Match the desktop reference and design a separate mobile composition that keeps title and kcal readable.
+
+====================================================================
+03. ASSET-FIRST APPROACH — THIS IS THE ROOT FIX
+====================================================================
+A shader alone cannot make a poor model or plain text label look like a photographed product. Do not begin by adding more glow, CSS gradients or saturation. First improve the assets, then material and lighting, then fluid.
+
+Use one canonical hero can asset per flavour, with consistent geometry, UVs and physical dimensions; all miniature renders MUST derive from it. Real slender 330ml reference proportions, shoulder, seam, double rolled rim, recessed lid, pull tab, underside concavity, tapered heel. Suggested modeling scale in meters: total height ~0.145–0.155 and diameter ~0.058–0.066, adjust to reference silhouette. Do not use a perfectly straight basic cylinder. Use real-life reference photography for top/lid geometry. A clean detailed GLB with original/authorized labels is preferred. Use physically plausible studio PBR textures and detail. If an asset pipeline with Blender exists, create the model and export glTF; inspect in the actual renderer. Otherwise create a detailed procedural lathe and separate lid/rim/tab meshes (fallback), not a crude cylinder. Do not create empty GLB files or paths that fail.
+
+For each flavour create a HIGH-RES original label texture (2048 x 2048 or appropriate wrap aspect, 4096 only where performance and assets justify it), aligned with cylindrical UV mapping. Ensure seam is rear-facing in resting hero view. Printed text should be sharp and correctly spelled. Use realistic botanical illustration/photography with depth, balanced composition, fine type and a visible sprig wordmark for authorized demo use. Original video labels have large central botanical artwork, not an all-white background with giant horizontal wordmark alone. Ensure no random AI text or gibberish: composite typographic text using SVG/Canvas or authored graphics, not generated text within image models. The artwork itself must be detailed; do not replace it with CSS circles or simple vector leaves. Use original/licensed photos or custom illustrations; if image-generation tools are available, generate artwork without text and composite exact typography afterward. If tools cannot produce high-quality imagery, report that asset limitation; don't claim procedural graphics are equivalent.
+
+Label art requirements:
+- Rhubarb: rich magenta/red label, central rhubarb stalks, grapefruit slice, leaf texture, natural highlights and layered botanical composition.
+- Passionfruit: golden/cream label, realistic cut passionfruit with visible seeds and lime leaves.
+- Indigo: saturated blue/violet botanical label, realistic butterfly pea flowers and lemon.
+- Cucumber: green label with detailed cucumber cross-sections and elderflower leaves/blossoms.
+- All: same baseline layout, clear flavor name, distinct color identity, printed design follows curved surface. Keep label color from washing to white under lights.
+
+Generate/provide actual files or documented procedural fallbacks:
+public/assets/cans/can.glb (when available)
+public/assets/labels/{rhubarb,passion,indigo,cucumber}-base.webp
+public/assets/materials/aluminium-roughness.webp
+public/assets/materials/aluminium-normal.webp
+public/assets/materials/condensation-normal.webp
+public/assets/materials/condensation-mask.webp
+public/assets/materials/kraft-base.webp
+public/assets/materials/kraft-normal.webp
+public/assets/materials/kraft-roughness.webp
+public/assets/botanicals/[per-flavour meshes/textures]
+public/assets/env/[licensed studio environment if available]
+public/assets/renders/[four transparent product thumbnails, optional fridge/carton baked render layers]
+
+Use actual workspace paths; adapt filenames as necessary. Verify every referenced file exists, loads, and licenses allow intended use. Avoid network dependencies for core rendering. Use sRGB color space for base color/emissive color; NoColorSpace for roughness, normal and other data textures. Compress texture assets, keep mobile budget. Use alpha images for miniature UI only when genuinely rendered from canonical model and visually indistinguishable at intended size; not generic clipart.
+
+====================================================================
+04. PHOTOREALISTIC CAN — MODEL AND MATERIAL REPLACEMENT
+====================================================================
+Inspect current model; correct proportions and UV before modifying lighting. Keep one root group for physics, one child group for mesh orientation. Use physically scaled units and consistent camera. If existing app uses normalized scene units, define WORLD_UNITS_PER_METER and convert physics velocities/gravity accordingly. Code examples below are patterns to integrate into the existing renderer, not standalone complete files.
+
+Fallback geometry pattern (if no proper GLB):
+import * as THREE from 'three';
+const profile = [
+  [0.000,0.002], [0.019,0.002], [0.026,0.000], [0.029,0.002],
+  [0.031,0.006], [0.032,0.012], [0.032,0.122], [0.0318,0.130],
+  [0.030,0.136], [0.0285,0.141], [0.0285,0.145], [0.029,0.147]
+];
+const shell = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 96);
+// Shift body to center of mass; build rim torus, recessed lid, tab and seam separately.
+// Verify profile normals/winding, silhouette, no z-fighting, and underside details.
+// Assign the printed wrap only to the body, metallic material to shoulder and heel.
+// For the printed section create explicit cylindrical UVs spanning only the label area;
+// avoid compressed artwork from using raw lathe V across the entire profile.
+
+Metal: MeshStandardMaterial or MeshPhysicalMaterial. Real aluminium needs an environment, not just direct light. Prefer environment roughness variation; do not give the entire label metalness=1. Use material groups or separate meshes for shell, printed wrap and lid. No chrome-mirror body, no white blown highlights, no uniform rubber plastic look.
+
+const metalMat = new THREE.MeshStandardMaterial({
+  color: 0xc8c8c8, metalness: 0.93, roughness: 0.28,
+  envMapIntensity: 1.0
+});
+const inkMat = new THREE.MeshPhysicalMaterial({
+  map: labelTexture, color: 0xffffff, metalness: 0.08,
+  roughness: 0.36, clearcoat: 0.30, clearcoatRoughness: 0.22,
+  envMapIntensity: 0.75
+});
+labelTexture.colorSpace = THREE.SRGBColorSpace;
+labelTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+// If the label represents ink printed directly onto metal, use a spatial metalness map
+// only where appropriate. Avoid using pure white as a substitute for actual material.
+
+Use a subtle fine brushed aluminium micro-normal/roughness texture. Vary roughness across rim, lid and shoulder. Ensure seam, pull tab and recessed top catch light. Position model so label art is visible, not mirrored. Use normal map and 3D droplets for wet look. Keep the dry top and droplets plausible.
+
+CONDENSATION:
+- Real irregular beads in different sizes (roughly 0.15–1.5mm diameter, a few larger), not evenly spaced white dots.
+- Concentrate on upper shoulder and cool surface with plausible density; use smaller details on printed wrap.
+- Hero high-tier: instanced small spherical cap meshes oriented to surface normal, plus authored condensation normal/roughness mask. Transparent water beads have specular highlight, refraction approximation, contact edges. Avoid thousands of independent transmission draws.
+- Use a deterministic PRNG so droplets stay attached when can rotates. Do not randomly regenerate every frame.
+- Tiny drops rely on normal/roughness texture; few larger beads can use a dedicated physically shaded instanced material. Mobile use baked detail rather than screen-sized transparent spheres.
+- Never render floating condensation away from the product or use chalky white circles.
+
+====================================================================
+05. STUDIO LIGHTING AND CAMERA — REAL SHOOT FEEL
+====================================================================
+Use realistic product photography lighting with large softboxes. A controlled, neutral environment is critical: use a legally available studio HDRI or build a procedural PMREM environment using lit rectangular emissive panels in an isolated scene. Do not use a random outdoor HDRI that reflects buildings onto the can. Use physically consistent key, broad fill, vertical rim, soft backlight, and contact shadows. The background palette may change, but neutral highlights should keep metal believable. Avoid global ambient intensity high enough to erase shape and illustration.
+
+Renderer pattern (adapt to the installed Three.js version):
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0; // Tune against reference, not maximum brightness.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.35 : 1.8));
+// Use proper linear-space rendering and avoid applying gamma twice.
+// PMREM prefilter environment once; dispose temp scene/render targets appropriately.
+// For physically lit materials, use the renderer's correct lighting conventions.
+
+Calibrate using a neutral silver metal swatch and label artwork before effects. If label looks white, check color space, exposure, material tint, light intensity and roughness maps. Use soft edge shadows and an HDR environment. Avoid strong bloom and heavy film grain; subtle vignette only if needed. A premium commercial still has crisp focused product detail.
+
+Use perspective camera with a moderately long focal length / FOV approx 32–45 degrees as a starting point; avoid wide-angle distortion. Set camera position and target so reference water plane shows perspective and a frontal cutaway boundary. Use a consistent physical camera view; avoid orbiting camera randomly when selecting flavours. Optional subtle focus depth, but keep product label and UI legible; apply DOF to 3D only and disable on low tier. Do not blur DOM text.
+
+Mobile camera: use camera fitting to reserve title and controls zones. At 390x844, aim for can width ~22–33% viewport width as a starting point, not ~45–50% as current screenshot; keep upper rim below heading region, actual can size adapt to available space. Use mobile CSS grid/reserved overlay regions. The reference is desktop, so mobile is an adaptation, not a proven exact copy. Verify product does not cover title, calorie text or nav.
+
+====================================================================
+06. REBUILD THE WATER — NO FLAT OPAQUE PLANE
+====================================================================
+The current surface reads as cloudy matte pink ground. Replace with a transparent liquid cutaway and coherent water optics. Use THREE scene-space horizontal plane, transparent visible front face, and underlying volume. Surface begins toward the background and extends toward the viewer; front edge is a separate boundary. Show full can through water, with correct partial submersion, not cropped geometry or a floating stump. One canonical model; underwater appearance comes from optical rendering, not a second mismatched sprite.
+
+Physical priorities:
+1. Fresnel reflection (more reflective at grazing angles, less face-on).
+2. Refraction through moving surface normals; subtle distortion of lower product and ingredients.
+3. Beer-Lambert absorption in water (depth/distance-dependent tint), not flat opacity.
+4. Bright reflected softbox and product/ingredient reflections, visible but not perfect mirror.
+5. Local ripples from impacts and drag, layered small wave motion, coherent normals.
+6. Distinct thin surface meniscus around can, wetting and displacement.
+7. Underwater volume with bubbles, suspended particles and caustic-like highlights.
+8. Dynamic splash meshes and droplets that merge into surface and make secondary ripples.
+
+Use one reflection and one refraction render target when high-tier and performance allows. Render only the required scene objects; exclude water meshes, liquid wipe, other reflective surfaces and feedback-producing objects during capture. Restore renderer target, visibility, camera clipping and other state in try/finally. Prefer known compatible Three.js reflector/refractor utilities or well-tested custom implementation; ensure proper reflection camera, oblique clip plane, projective UV coordinates, color management and depth. Reflection is a mirrored scene across world-space water plane, not simply upside-down screen image. Refraction samples the submerged scene from appropriate camera with clipping. For lower tiers, use environment reflections and simplified scene-color refraction, or carefully constructed transparent cutaway. Transparent sort order and depth testing must be tested against can, ingredients, bubbles and front panel. Do not just disable all depth tests. Keep target allocations stable; dispose on unmount. Use adaptive sizes ~256–1024 per target with measured performance. Avoid multiple full-res transmission passes for every droplet.
+
+GLSL core math (integrate with actual projective render-target sampling; not a complete shader on its own):
+float fresnelSchlick(float cosTheta) {
+  float f0 = 0.0204; // water/air normal-incidence reflectance
+  return f0 + (1.0-f0) * pow(1.0-clamp(cosTheta,0.0,1.0),5.0);
+}
+vec3 transmittance(vec3 absorption, float pathLength) {
+  return exp(-max(absorption,vec3(0.0))*max(pathLength,0.0));
+}
+vec3 compositeWater(vec3 reflection, vec3 refraction, vec3 normal,
+                    vec3 viewDir, vec3 absorption, vec3 scatterColor, float pathLength) {
+  float F = fresnelSchlick(max(dot(normalize(normal),normalize(viewDir)),0.0));
+  vec3 T = transmittance(absorption,pathLength);
+  vec3 transmitted = refraction*T + scatterColor*(1.0-T);
+  return mix(transmitted,reflection,F);
+}
+// Reflection/refraction samples should be linear-space color; output transform once.
+// Estimate path length from valid depth/scene geometry; use bounded approximation
+// when depth target unavailable, never simply assume screen y equals world depth.
+// Distort projected sample coordinates by local surface normal within safe UV limits.
+// Add direct-light specular with physically plausible roughness, not white noise.
+
+Use actual displaced geometry or vertex shader (subdivided plane, appropriate normal reconstruction). In world/local consistent units use wave heights ~0.0005–0.004m for a calm tabletop surface, stronger transient impacts. Do not use huge ocean swells. Implement analytic wave gradients or finite-difference normals; shader normals must agree with geometry. If plane geometry is rotated from XY to XZ, perform rotation before calculating vertex displacement; keep normals and world axes consistent.
+
+Ripple core (conceptual GLSL, units meters/seconds):
+float impactRipple(vec2 p, vec2 origin, float age, float amplitude) {
+  if (age < 0.0 || age > 2.5) return 0.0;
+  float r = length(p-origin);
+  float speed = 0.22;
+  float front = r-speed*age;
+  float envelope = exp(-abs(front)*65.0) * exp(-age*1.8) * smoothstep(0.0,0.012,r);
+  return amplitude * sin(front*160.0) * envelope;
+}
+// Evaluate a fixed pool of recent impacts, e.g. 4–8, no dynamic shader allocation.
+// Use derivative-based normal reconstruction or sample the exact same height function
+// in adjacent positions. Keep amplitudes and frequency stable across frame rates.
+
+Front cutaway volume: preserve straight/softened horizontal boundary shown in reference; use depth-based absorption and modest caustic shading, with original flavour color as absorption/scatter parameters. Avoid thick glass aquarium borders unless visible in reference. Ensure lower can silhouette and label remain discernible. Bubbles behind and in front of submerged can must obey depth. Water should not cover UI with illegible opacity. On theme changes interpolate absorption/tint in linear color space.
+
+====================================================================
+07. CINEMATIC SPLASH SYSTEM — WATER HAS WEIGHT
+====================================================================
+Do not use a generic particle fountain for the impact. The original has an irregular broad sheet of liquid, breakup into droplets, curved streams, radial waves and a tilted product passing through the surface. Create a coordinated multi-layer effect using a real-time approximation of high-speed beverage photography. Preserve user control after animation.
+
+A) IMPACT DETECTION: drive the actual product transform, and calculate bottom contact from its transformed geometry/bounding proxy (not center Y). For tilt, use world-space bottom rim samples. Detect crossing from above surface to below. Fire one impact for the first crossing, apply vertical and angular damping, generate impact energy from entry velocity and tilt. Avoid triggering on every frame. For drag, sample displacement and emit smaller directional wakes. Reset impact state on each transition. Use a fixed physics timestep or bounded substeps; no frame-dependent velocity.
+
+B) SPLASH SHEET: build a deforming annular crown/fan around impact point with segmented radial and height geometry; irregular deterministic noise around circumference. Animate radius, height, curl, thickness and breakup. A tilted can creates asymmetric sheet, stronger along travel direction. Use a water-like shader with highlights, refraction approximation, Fresnel and absorption, not solid pink spikes. Make irregular edges and tapered fingers. Blend into the real surface; avoid a persistent torus shape. Keep sheet lifespan ~0.35–0.75 s, visually tune with reference. For better fidelity, if offline asset tools are available, bake a short original fluid simulation as animated mesh sequence or vertex animation texture (VAT), aligned to the actual can geometry and impact point. Recolor by current water material. Use this for the fixed entrance event; keep drag ripples and smaller interactive splashes procedural. Do not substitute a whole pre-rendered video for the live scene. If VAT unavailable, implement and disclose the procedural approximation.
+
+C) DROPLETS: instanced ellipsoid droplets in small, medium, and large sizes; coherent ballistic motion, not random screen-space dots. Initial direction from fan angle and product travel vector. Gravity, air drag, surface collision, and bounded bounce/merge. Stretch elongated droplets along velocity while flying, relax as velocity slows. Size distribution weighted toward smaller drops. Keep colors transparent and physically plausible, with bright pin highlights and a darker reflected edge. Use physically shaded environment reflection or an optimized water shader; do not use expensive per-drop scene transmission. On collision, create small ripples for a limited number of drops. Reuse pool, no new objects every render frame.
+
+Example JavaScript integration pattern (meters, seconds):
+const G = 9.81;
+function stepDrop(p, dt, waterY, emitRipple) {
+  if (!p.active) return;
+  const drag = Math.exp(-0.6 * dt);
+  p.v.multiplyScalar(drag);
+  p.v.y -= G * dt;
+  p.prevY = p.pos.y;
+  p.pos.addScaledVector(p.v, dt);
+  p.age += dt;
+  if (p.prevY > waterY && p.pos.y <= waterY && p.v.y < 0) {
+    if (p.radius > 0.0015) emitRipple(p.pos.x, p.pos.z, p.radius * 0.35);
+    p.active = false;
+  } else if (p.age > p.maxAge) p.active = false;
+}
+// For each active droplet update a preallocated Matrix4 and setMatrixAt on InstancedMesh.
+// Use a shared quaternion to align long axis with normalized velocity.
+// Update instanceMatrix.needsUpdate once after the whole batch; pool inactive slots.
+// Limit emitted secondary ripples and allocate fixed-sized buffers.
+
+D) SURFACE DISPLACEMENT: impact creates local depression, rebound/crown, broad rings that propagate and gradually decay. Couple ripple amplitude with entry speed, and a weaker wake during can wobble. Floating ingredients react outward and rock. Use actual contact point, not screen center. The static scene should still show gentle coherent small waves, not a frozen background.
+
+E) UNDERWATER BUBBLES: real small rising spheres or well-designed instanced impostors (view-angle rim highlights, refractive center, shadow/depth) with depth test, depth fade and mild lateral drift. Vary radius and rise speed, avoid evenly spaced large white rings like the screenshot. Suggested physical bubble radius 0.15–1.5mm, occasional larger bubbles. Spawn near submerged body after impact, plus sparse carbonation trails. Bubbles rise through volume and disappear or create faint surface disturbances when crossing water. No bubbles floating throughout top dry background. Keep sparse airborne spray separate from underwater bubbles. Use real 3D position, not a CSS overlay behind CTA.
+
+F) SUSPENDED BOTANICAL PARTICLES: tiny seed/pepper/plant fragments with different shapes and densities, subtle turbulence and rotation, scene occlusion. Use fewer and smaller than current large rings. Underwater lighting tint and attenuation should depend on depth. Do not fill screen with confetti. Distinguish droplets, bubbles, and solid ingredients by appearance and motion.
+
+====================================================================
+08. FLAVOUR SWITCHING — MATCH VIDEO CHOREOGRAPHY
+====================================================================
+Recreate the original rhythm, not a crossfade. Use GSAP master timeline plus a small state machine. Product remains physically interactive; UI stays synchronized. Video selection intervals are not exact transition durations. Use a starting duration of ~2.5–3.3 seconds and visually tune to reference. Avoid long blank waits. Keep the distinct clear moment before incoming impact.
+
+Suggested relative timeline (seconds from click):
+0.00–0.20: selector acknowledges click; old data fades/slides subtly; old can starts submerging or exits as liquid climbs. Do not replace model while plainly visible.
+0.15–0.75: destination liquid rises/sweeps across viewport; irregular moving waterline, transparent tinted optical distortion, tiny suspended particles and bubbles. This is a dedicated shader/mesh layer, not a CSS rectangle with gradient. Use underlying scene color where supported, with fluid distortions and absorption. UI layer treatment should follow the reference, preserving interaction controls where visually appropriate.
+0.65–1.05: once old can hidden, swap canonical label/art and botanical pool, update target color uniforms, background word, product data, kcal and gauge targets. Avoid white flash; prewarm textures and shaders.
+0.85–1.45: waterline descends to normal level; reveal the new environment first with subtle ingredient motion. Can starts just above view and descends tilted around 20–35 degrees, natural angular velocity. Reference shows a visible empty scene moment before can appears.
+1.45–1.80: first real bottom-rim contact triggers asymmetric splash sheet + ballistic spray + bubbles + reflection disturbance + camera micro-response (subtle, optional).
+1.80–2.35: can dips into water then rebounds, rolls/pitches gently and approaches upright orientation; label ends facing camera. Splash falls back; ring waves travel outward; ingredients bob, roll, settle. Do not rotate at uniform speed or bounce like rubber.
+2.35–3.00: typography becomes fully readable; gauge and details settle; water relaxes to normal idle and user drag is unlocked. Avoid sudden transform reset.
+
+Use a central timeline for state changes, not disconnected setTimeout calls. A click during transition queues latest requested flavour, or completes a safe transition before another; no race conditions or two active GSAP timelines. Do not rebuild canvas or scene each flavour. Preload all four hero labels, ingredients and thumbnails. Use GSAP timeline refs and kill/cleanup on unmount. React state only for committed product and transition flags; continuous transforms/uniforms via refs. Keep bag state untouched.
+
+Illustrative GSAP orchestration (adapt hook APIs):
+function createSwitch({from, to, fx, commit, onDone}) {
+  const tl = gsap.timeline({paused:true,onComplete:onDone});
+  tl.to(fx.oldPose,{sink:1,duration:.45,ease:'power2.in'},0);
+  tl.to(fx.wipe,{coverage:1,duration:.62,ease:'power2.inOut'},.10);
+  tl.call(()=>{ commit(to); fx.resetIncomingPose(to); },[],.73);
+  tl.to(fx.wipe,{coverage:0,duration:.70,ease:'power2.inOut'},.86);
+  tl.to(fx.incomingPose,{progress:1,duration:.72,ease:'power2.in'},1.06);
+  // Drive real world pose from progress; detect the first water contact in update loop.
+  // Use contact event to spawn splash, audio, ripples and set spring initial velocity.
+  tl.call(()=>fx.finishEntryAndEnableBuoyancy(),[],1.78);
+  tl.to(fx.ui,{visibility:1,duration:.50,ease:'power2.out'},1.85);
+  tl.to(fx.gauge,{value:to.fizzValue,duration:.65,ease:'power3.out'},1.85);
+  tl.to(fx.settle,{progress:1,duration:.85,ease:'sine.out'},1.90);
+  return tl;
+}
+// This is an architectural pattern, not a drop-in module; wire actual state and product data.
+// Ensure contact and spring activation are not duplicated. If contact occurs earlier, spring
+// ownership should supersede scripted pose when appropriate. Resolve transition state exactly once.
+
+Liquid wipe shader: use a time-evolving irregular surface height from low-frequency noise/sine, soft narrow edge, specular band, particle depth and refracted backdrop. Coordinate screen-space coverage with actual world water surface at start/end to avoid a visible seam. Tint via physical absorption approximation, vary edge contours across frame, add a limited number of caustic streaks. Never use a plain opaque solid screen or random white noise. No postprocessing blur on text unless visible reference calls for it. Preserve legibility of bottom controls and avoid flicker during transitions.
+
+====================================================================
+09. INTERACTIVE CAN PHYSICS — DRAG, TILT, SHAKE, SETTLE
+====================================================================
+Use physically plausible rigid pose + spring/buoyancy approximation for product; no full fluid simulation needed for idle. Use the existing input architecture but improve it. Pointer down on can uses raycast or mapped drag plane, set pointer capture where supported. Pointer move rotates around center of mass, tilts and slightly moves can; calculate smoothed real velocity. On release, allow momentum briefly then damp to equilibrium. Restrict positions and tilt so product stays on screen. Avoid snapping, hard 360 spins, clipping through UI, or moving water independently of can. Touch handling must not break drawer scrolling.
+
+Spring approximation in one axis:
+function integrateSpring(x,v,target,dt,k=90,c=16) {
+  const a = -k*(x-target)-c*v;
+  v += a*dt;
+  x += v*dt;
+  return [x,v];
+}
+// Use fixed substeps around 1/120 s or measured stable integration.
+// Store all pose/velocity values in refs, avoid allocating arrays per frame in final code.
+// Apply this to vertical displacement and angular components with suitable coefficients.
+// For multi-axis rotation prefer quaternion-based interpolation or stable bounded Euler tilt.
+
+Calibrate relative displacement to physical can length, ensure rim and label travel naturally. Add wet contact line and ripple when can moves. Model changes only after full concealment in wipe. Shake interaction may temporarily increase bubble/ripple activity and carbonation gauge motion if already supported; keep original UI semantics and do not invent an unrelated mini-game. Use subtle feedback for sound on; no sound autoplay.
+
+====================================================================
+10. REALISTIC BOTANICAL ASSETS
+====================================================================
+Build or source properly licensed realistic fruit slices and leaves; use actual image-based PBR textures and geometry with thickness, edge material, roughness and subtle subsurface/translucency approximation. Citrus slice: inner pulp radial segments and outer rind with geometry; passionfruit half has bowl-like shell, dark rind, seeds/pulp; cucumber has thin dark green skin, light interior and realistic seed pattern; rhubarb has fibre, cut end, natural longitudinal color; leaves have veins, slight curl and asymmetric silhouette; butterfly pea petals have layered shape and texture. No basic flat circles, rectangles or neon shapes. For low-tier/mobile, use alpha-cutout high-quality original renders with oriented planes and contact shadows when imperceptible; avoid obviously flat assets at hero scale.
+
+Place a few intentional ingredients at varying distances on water; some above, some partially submerged. Floating motion tied to surface wave height and normal; small drift, gentle roll, natural inertia. At impact, apply radial/biased push, then damping. Use collision avoidance around can. No ingredients covering headline or add-to-cart. Same environment lighting and water reflection/refraction as can. Underwater solids attenuate by liquid depth. Keep asset count bounded.
+
+====================================================================
+11. REALISTIC PRODUCT THUMBNAILS — ONE ASSET PIPELINE
+====================================================================
+Current hero can and mini cans appear inconsistent. Replace all miniature artwork using exact canonical can models, label textures and consistent lighting. Create transparent 2x/3x renders at a fixed camera angle and correct aspect ratio. If offline renders are available, bake from canonical GLB. If using runtime render-to-texture, use an isolated scene, render once per flavour/quality, cache image/texture and restore renderer state. Do not mount dozens of individual WebGL canvases. Prefer a single shared renderer or cached raster assets for the cart. Hero remains real-time 3D. Use actual assets for selector, item rows, fridge, carton fill, and Cheers confirmation. No simplified alternate CSS cans. Ensure labels remain recognizable even at small sizes. No stretching, random fonts or ellipsis over printed artwork. Keep transparent margins consistent.
+
+Bottom shelf: match thin physical translucent platform, subtle reflections/contact shadow, realistic tiny can feet. Selected can gently lifts and casts corresponding shadow, subtle scale at most 1.06–1.10. Keep hit targets 44px or more without visibly inflating products. Preserve existing order and logic.
+
+====================================================================
+12. FRIDGE — REAL OBJECT, NOT GRADIENT BOX
+====================================================================
+Preserve Your fridge drawer, existing item ordering and live quantities. Upgrade only physical visual display. Match reference compact black fridge with reflective casing, real inner walls, bright top LED strip, metallic shelf, believable contact shadows and matching miniature cans. Existing screenshot layout can remain. Use one of two implementations:
+A. Bake a high-quality original 3D fridge background layer with empty shelf rows, correct perspective and LED illumination, then overlay canonical miniature can renders and shadows aligned to shelf plane. This is efficient and valid for a UI mini display if dynamic contents remain real and responsive.
+B. One small shared offscreen 3D rendering scene with instanced can geometry/material groups and real light, updated only on item changes. Do not allocate separate renderer per can or add dozens of live DOM canvases.
+
+Material: dark powder-coated or brushed black metal, subtle edge bevel highlight, realistic glass only if present/appropriate, back panel with light falloff, shadow under shelf, thin shelf reflection. LED emits soft light with small local highlight, no large bloom halo. Cans cast subtle contact shadows; all stand on actual shelf, not float. Each pack occupies one row of 12. Dynamic rows expand or scroll/virtualize based on existing behavior. Mixed row uses exact flavour sequence from store. On add, animate cans smoothly into available shelf positions with stagger ~20–40 ms, brief soft settling. On remove, gracefully animate out then update count. Keep totals correct during animation. For large quantities cap visible shelf rendering without altering actual data. No hardcoded fake 24-can state.
+
+====================================================================
+13. CUSTOM 12-PACK — PHYSICAL MOULDED KRAFT INSERT
+====================================================================
+Preserve 6 columns x 2 rows, fill/random/empty controls, exactly 12 cans, remove by tapping occupied slot, correct prices and store. Replace the current repetitive gradient slots with a realistic moulded cardboard tray. Render physically plausible packaging: tapered cavities with rounded corners, wall thickness, bevelled edges, compressed kraft fibres, subtle surface roughness, ambient occlusion in recesses, shadow gradient consistent with same light source. No exaggerated wooden look, fake embossing, plastic gold texture or huge black shadows. Use original/properly licensed texture maps. Best path: bake an empty tray from modeled geometry under soft studio light, overlay aligned interactive slots and can renders. Alternatively render one small scene with actual tray mesh, instanced product assets and responsive camera. Use realistic depth without making slots unusable on mobile.
+
+Maintain 12 semantic buttons or appropriate controls aligned over tray; visual texture is separate from interaction. Use CSS grid repeat(6,minmax(0,1fr)) and two rows. Use touch-friendly hit area, accessible labels like Slot 3: empty / remove Indigo. Use actual product image within filled slot; correct perspective and shadow. Animate selection from chosen miniature to slot using FLIP / shared transform. Land with subtle scale/settle, not huge elastic bounce. Removing can preserves other order as existing logic specifies. Fill remaining at random does not overwrite existing choices. Empty resets draft only. Add to cart enabled only at 12. Cart store stays authoritative.
+
+Example overlay structure (integrate with existing handlers):
+<div className="physical-carton" aria-label="Build a twelve pack">
+  <div className="carton-slots">
+    {slots.map((flavour,i)=>(
+      <button key={i} className="carton-slot" type="button"
+        aria-label={`Slot ${i+1}: ${flavour ? 'remove '+flavour : 'empty'}`}
+        onClick={()=>flavour && removeSlot(i)}>
+        {flavour ? <img src={assets[flavour].thumbnail} alt="" draggable="false" /> : <span>{i+1}</span>}
+      </button>
+    ))}
+  </div>
+</div>
+/* Layout only: visual realism must come from actual tray texture/render. */
+.physical-carton { position:relative; isolation:isolate; aspect-ratio: 2.2; }
+.carton-slots { position:absolute; inset:17% 4% 7%; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:2%; }
+.carton-slot { position:relative; min-width:0; min-height:0; padding:0; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; }
+.carton-slot img { display:block; width:76%; height:90%; object-fit:contain; filter:drop-shadow(1px 3px 2px #28190935); }
+/* Tune slot bounds against real render; no invisible inaccessible controls. */
+
+Preserve real item rows and totals. Checkout remains demo unless actual provider/backend already configured. Do not invent real payment success. Confirmation small cans must use same art and physical materials, subtle tilt/stagger.
+
+====================================================================
+14. MOBILE AND DESKTOP COMPOSITION FIXES
+====================================================================
+Do not redesign desktop reference. Preserve full-screen original layout, oversized background serif word, left metadata/card, right calorie/gauge, tiny selector, bottom price/CTA. Use original video to align composition. Product remains slender, not giant. On mobile use the existing layout as foundation: reserve header and title zones; main can fits below them; water horizon and cutaway remain visible; flavour selector and CTA have their own lower zone. Keep clear separation of canvas and UI layers. Avoid overlapping text and can. Use CSS clamp, media queries, safe-area insets, 100dvh, viewport resize handling. No horizontal overflow. Do not hardcode the screenshot's physical pixels (device pixel ratio differs).
+
+Example layout skeleton (adapt, do not replace existing working components):
+.experience { position:relative; min-height:100dvh; isolation:isolate; overflow:hidden; }
+.scene-canvas { position:absolute; inset:0; z-index:0; }
+.experience-ui { position:relative; z-index:2; min-height:100dvh; display:grid; pointer-events:none; }
+.experience-ui button,.experience-ui a,.experience-ui [data-interactive] { pointer-events:auto; }
+@media(max-width:600px) {
+  .experience-ui { grid-template-rows:auto auto minmax(220px,1fr) auto auto; padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom)); }
+  .product-heading { max-width:70%; }
+  .product-heading h1 { font-size:clamp(27px,8vw,44px); }
+  .flavour-selector { align-self:end; }
+  .cart-drawer { width:100%; height:100dvh; overflow-y:auto; }
+}
+// Use ResizeObserver/camera fit to align 3D product with reserved grid region.
+// Verify hit testing; UI overlay must not block intended can manipulation.
+
+Test compact Android Chrome and iOS Safari, desktop 1206x720 and 1440x900. Mobile browser address bars and app preview controls may reduce visible viewport; use actual available area. Do not hide essential controls behind preview toolbar. Avoid changing cart scroll restoration/focus semantics.
+
+====================================================================
+15. RECOMMENDED IMPLEMENTATION MODULES
+====================================================================
+Adapt existing files, do not duplicate parallel stores or create unused files:
+- assets/assetRegistry.js: verified canonical assets and texture loading/cache.
+- scene/CanModel.jsx: shared model/materials, flavour map, fixed UV seam.
+- scene/Condensation.jsx: deterministic instanced droplets/normal map.
+- scene/StudioEnvironment.jsx: PMREM, lighting, camera.
+- scene/WaterSurface.jsx: optics, ripple shader, reflection/refraction targets.
+- scene/WaterVolume.jsx: underwater cutaway and depth composition.
+- scene/ImpactSplash.jsx: crown mesh, pooled spray, secondary ripples.
+- scene/BubbleField.jsx: submerged bubbles and solid particles.
+- scene/Botanicals.jsx: detailed ingredients and buoyancy.
+- scene/LiquidWipe.jsx: fluid scene transition.
+- hooks/useFlavourTransition.js: GSAP state machine, resource preload.
+- hooks/useCanPhysics.js: drag, contact, spring and impulse.
+- hooks/useRenderQuality.js: adaptive quality and fallback.
+- cart/FridgeDisplay.jsx: canonical mini render layer and actual rows.
+- cart/PackTray.jsx: physical tray render and interactive grid.
+- styles/experience.css: mobile fit and correct layering.
+- shaders/water.vert.glsl, water.frag.glsl, wipe.frag.glsl and splash shaders as appropriate.
+Use JS strings/imports compatible with installed bundler; do not introduce GLSL loader assumptions without configuring them. Use client-only WebGL in Next.js. If Vite, don't add Next API imports or migrate architecture. Use existing cart store and existing checkout. Keep dependency additions minimal. Do not request an API key for local 3D, shaders, asset rendering or checkout demo.
+
+====================================================================
+16. GPU PERFORMANCE WITHOUT SACRIFICING REALISM
+====================================================================
+Prioritize model detail, textures, lighting, correct optical layering. Cut unnecessary particles and render target resolution before reducing hero visual quality. Suggested tiers, tune with actual measurements:
+HIGH: 1.5–2 DPR cap, 512–1024 reflection/refraction targets, dense splash sheet + ~150–350 droplets, 80–150 bubbles, hero beads + textures, detailed ingredients.
+MEDIUM: 1.25–1.5 DPR cap, ~384–512 targets, 70–150 droplets, 40–80 bubbles, reduced reflection updates during idle, baked condensation detail.
+LOW: ~1–1.25 DPR, simple reflection/environment refraction, reduced but physically coherent splash, 20–60 droplets, 15–40 bubbles, cached miniature assets.
+FALLBACK: high-quality canonical product render + physically inspired pre-rendered transition/splash clips IF authorized and available, otherwise lightweight static scene with accessible product switching/cart. Clearly explain interactive 3D limitation when WebGL unavailable. Do not use reference video as replacement. The quality numbers are starting points, not verified benchmarks.
+
+Use one main canvas, shared meshes/materials, instance pools, cached textures, no render loop state updates in React, no fresh geometry each frame. Dispose render targets, PMREM, unused materials, listeners and timelines safely. Handle context lost/restored. Stop expensive rendering when tab hidden. Use moving frame-time average with hysteresis for adaptive quality; avoid repeated reallocation and visible popping. Pause expensive scene behind open cart when appropriate, but keep visual context. Use reduced-motion preference: shorter gentle colour transition with no violent splash, still fully functional cart and product controls. Test without network after assets cached/local. Verify browser memory and GPU budgets as tools permit.
+
+====================================================================
+17. IMPLEMENTATION ORDER — DO NOT SKIP THE VISUAL GATES
+====================================================================
+Stage A: inspect and baseline. Screenshot all four flavours and cart. Confirm existing build and cart tests. Keep baseline assets or checkpoint for rollback.
+Stage B: hero still first. Replace label art, can model, studio lighting and condensation. Compare Rhubarb at desktop with original 0.0s frame. Verify silhouette, rich art, neutral highlights. Do NOT proceed to heavy splash effects until still looks physically believable. Repeat four flavours.
+Stage C: water still. Implement reflective plane + transparent front cutaway + submerged can + ingredient assets. Compare original 0.0s / 10.5s. Verify clear visible submerged body, reflective ripples and realistic ingredient depth. Fix sorting and colors.
+Stage D: motion. Implement contact timing, tilted descent, splash mesh and spray, bubbles, ripples, buoyancy, wipe. Capture key frames at analogous phases of 2.1s, 4.1s, 4.7s, 9.4s, 13.7s and settle. Avoid random animation changes. Iterate splash material before adding particles. Verify drag and rapid switching.
+Stage E: cart visual upgrade. Replace every miniature with canonical renders, fridge physical asset and tray with fibre/recess detail. Check a single pack and mixed pack; align slots and shadows. Preserve cart data and checkout. Compare 16.5s, 20.5s, 22.5s and 26.2s.
+Stage F: mobile layout and adaptive GPU. Correct oversized product and UI overlap at 360x800, 390x844, and landscape. Test realistic mobile medium tier and lower tier.
+Stage G: verification and delivery. Run available tests, build, review screenshots/video, fix defects. Document exact changes, licenses, approximations and any unverified items.
+
+====================================================================
+18. ACCEPTANCE CHECKLIST — REJECT VISUAL PLACEHOLDERS
+====================================================================
+Visual:
+[ ] Can looks like a real slender aluminium product, not plastic/flat cylinder.
+[ ] Metal shoulder, rim, tab and body have believable different material response.
+[ ] All four rich botanical wraps use actual high-detail artwork, with readable typography.
+[ ] Tiny condensation detail attached to surface, not white circles.
+[ ] Water has genuine scene reflections and visible lower can through refractive tinted liquid.
+[ ] No opaque cloudy carpet/ocean plane, clipped can or floating stump.
+[ ] Floating botanicals have identifiable textures and depth, not simple shapes.
+[ ] Wipe has irregular fluid edge, optical depth and coherent particle movement.
+[ ] Incoming can tilts, strikes surface, generates asymmetric liquid sheet and ballistic droplets.
+[ ] Droplets fall back into water; ripples expand/decay; can settles naturally.
+[ ] Bubbles rise only within liquid and disappear at surface; no decorative ring overlay.
+[ ] Selector, fridge, tray, cart rows and success all show matching canonical products.
+[ ] Fridge has realistic shelf/contact shadows and light, tray has fibre and moulded depth.
+[ ] Desktop matches reference composition; mobile title never overlaps can.
+[ ] No missing textures, watermarks, fake broken URLs, oversaturated bloom or gratuitous effects.
+Functional:
+[ ] Existing 4 flavours, bag badge, sound toggle, navigation preserved.
+[ ] Drag, touch, rapid flavour selections, and reduced motion work.
+[ ] Add/remove/update quantities retain correct totals and persisted cart.
+[ ] Twelve-slot builder, random fill, empty, removal and mixed-pack add work exactly.
+[ ] Fridge shelf count and sequence reflect actual pack contents; no hardcoded products.
+[ ] Checkout remains honest demo if no real integration.
+[ ] No new API keys/paid dependencies required for core demo.
+[ ] No console errors, shader compilation errors, unhandled promises or leaked render loops.
+[ ] Mobile and desktop build and render, fallback remains usable.
+[ ] Verify original app scripts in package.json; run npm run build and existing lint/test commands if available. If unavailable or fail, state exact result, do not claim pass.
+
+====================================================================
+19. REQUIRED FINAL RESPONSE FROM CODING AGENT
+====================================================================
+Implement the upgrade NOW in the existing app, not another written tutorial. Show the working preview if supported. Provide a concise changelog grouped by can assets, water/optics, splash/physics, transitions, fridge/carton, mobile and performance. List changed files and real asset paths; include licenses/attributions where relevant. State which parts were actually tested, build status, and limitations. Provide before/after screenshots or recordings if the environment supports them. If the environment cannot generate realistic artwork, GLB models or offline fluid assets, report those exact missing resources and what procedural approximation is currently in use. Never claim a reference-identical or live-action-quality result merely because code compiled.
+
+The benchmark is the original video, not the current prototype. Keep everything that works. Upgrade the physical product, optical water, motion, details and materials until it looks like an actual premium beverage shoot as closely as the available assets and hardware allow. Do not start from scratch. Begin with the asset and still-frame gate, then complete the remaining stages.

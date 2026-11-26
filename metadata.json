@@ -1,0 +1,6 @@
+{
+  "name": "sprig. — Immersive 3D Botanical Soda",
+  "description": "An interactive 3D studio product experience for Sprig sparkling botanical sodas with real-time liquid physics, custom pack builder, and miniature refrigerator cart.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

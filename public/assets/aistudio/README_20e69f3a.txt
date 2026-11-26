@@ -1,0 +1,1 @@
+Reference-only bundle. Upload master TXT and missing reference media to existing AI Studio project. Do not deploy third-party reference media as product artwork. Contact sheets sample at roughly one-second intervals, not every video frame. No application or music assets are implemented in this bundle.

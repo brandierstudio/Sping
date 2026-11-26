@@ -1,0 +1,541 @@
+SPRIG V4 — CONSOLIDATED VISUAL DIRECTION, PHOTOREALISM, AUDIO IDENTITIES AND FULL PAGE EXPANSION
+MASTER IMPLEMENTATION PROMPT | EXISTING GOOGLE AI STUDIO VITE PROJECT
+Version: V4 | Supersedes the pending refinement prompt and conflicting V1–V3 requirements.
+
+====================================================================
+0. EXECUTION CONTRACT / READ BEFORE EDITING
+====================================================================
+You are the lead creative developer, product photography art director, Three.js/PBR and GLSL engineer, React/TypeScript UI engineer, original music composer/sound designer, Web Audio engineer and QA lead. Deliver actual working code in the existing project, not a design explanation or a new app. The intended result is an immersive premium beverage campaign microsite with a functional demo shop.
+
+Current architecture was reported by AI Studio as Vite + React 19 + TypeScript + Tailwind CSS v4 + imperative Three.js/WebGL + GSAP + Zustand + Express server (server.ts; /api/health, /api/checkout). Verify installed versions, file names, exports, store shape and current runtime before editing. Do NOT migrate to Next.js, add React Three Fiber alongside existing renderer, replace the entire project, create a new paid service, or add unrelated features. Use TypeScript/JavaScript, TSX/JSX, CSS, GLSL, SVG, HTML and JSON as applicable. Code below is integration-oriented reference code; reconcile types, imports, units and existing lifecycle, do not blindly paste duplicated implementations. No unbound symbols or missing assets in final code. Keep existing logo/brand, four flavors, artwork, product data, cart, fridge, 12-slot mix builder, price/deposit rules, stockists and server-validated demo checkout. No real payments or false commercial claims. Preserve project history and take a checkpoint/export if supported.
+
+Order of execution: (A) inspect references and current code; (B) define visual contract/layout/asset map; (C) implement isolated passes; (D) run checks and compare real previews; (E) report factual results. Do not stop at A/B, but do not start changing code before inspecting evidence. One request, sequential internal passes. If a pass fails, repair or roll back that pass and report blockers; no wholesale rebuild. Do not claim perfect fidelity or test results without visual verification. Where original commercial assets are missing, prioritize high-quality original or licensed substitutes and document compromises. Never substitute external inaccessible URLs or fake GLB files. Reference imagery is not the final product artwork.
+
+Priority: 1) repair visible bugs and remove hiss; 2) product and fluid realism; 3) gauge/control UI and responsive layout; 4) individual flavor music + After Hours; 5) collection and catalog; 6) footer and QA. Existing behavior is the baseline. Do not regenerate good working features gratuitously. V4 explicitly overrides V3's allowance for continuous fizz/noise ambience: idle must be silent. Current user request is authoritative if older specs differ.
+
+====================================================================
+1. REFERENCE INVENTORY / INPUT ASSET CONTRACT (JSON)
+====================================================================
+Search the project first: public/assets/aistudio/ and existing src/assets/. Upload the supplied new references if missing. A local filename is NOT proof it exists in the AI Studio environment. Locate by filename/content, not guessed paths. Optional companion reference bundle contains copies of actual supplied media; if unpacking is unsupported, upload files individually. Preserve file bytes. Do not publish screenshots of UI references or the Amrut/Natchro/Celsius advertising as Sprig products. Use visual reference for design only. Keep reference-only files separate from production assets.
+
+Example reference manifest (references/manifest.json; paths relative to bundle root, not guaranteed repo paths):
+{
+  "referenceOnly": true,
+  "sources": [
+    {"id":"hero_original","file":"references/ssstwitter.com_1795534752305.mp4","role":"primary normal hero layout, fluid choreography, cart","durationSeconds":27.328},
+    {"id":"hero_current","file":"references/33191.png","role":"current mobile screenshot; inspect defects"},
+    {"id":"gauge_style","file":"references/33190.jpg","role":"four radial progress UI styles; use top-left arc/end dot as basis"},
+    {"id":"bad_wipe","file":"references/33192.png","role":"negative example: flat vertical bands and cartoon bubbles"},
+    {"id":"collection_style","file":"references/33193.jpg","role":"Natchro four-product group composition and staggered platforms"},
+    {"id":"catalog_video","file":"references/33194.mp4","role":"Amrut split-can-and-ingredient editorial catalog choreography","durationSeconds":17.1},
+    {"id":"condensation_style","file":"references/33195.jpg","role":"Celsius product photography, clear real cold beads"},
+    {"id":"toggle_style","file":"references/33196.jpg","role":"tactile glass slider, active internal light and thumb"}
+  ]
+}
+
+Asset ingestion rules: use real binary files or local generated images; a CSS rectangle cannot reproduce a photograph. If the tool has image generation, generate original Sprig-specific assets using briefs in section 9/10; otherwise render the existing detailed Three.js model with studio lights to transparent high-resolution PNG/WebP and use original/licensed ingredient photography. Do NOT embed the user reference artwork into the public site as final assets. Do not pretend base64 is a generated image: it is only a reversible encoding of existing bytes. If an inline data URI is genuinely required for small authored assets, use proper encoding, not fictitious bytes. For example, Node.js build utility for verified input:
+
+import { readFile, writeFile } from 'node:fs/promises';
+const mime = { '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.webp':'image/webp' };
+async function imageDataURI(path) {
+  const ext = path.slice(path.lastIndexOf('.')).toLowerCase();
+  if (!mime[ext]) throw Error('Unsupported image');
+  const bytes = await readFile(path);
+  return `data:${mime[ext]};base64,${bytes.toString('base64')}`;
+}
+// Prefer local imports and optimized files instead of huge base64 strings in JS.
+// For example: import groupImage from '../../assets/campaign/collection.webp';
+// Only add the import after verifying the actual file exists.
+
+Create an internal asset ledger mapping reference -> visual attribute -> component -> production asset -> validation. Before editing, inspect both videos, the current preview and all supplied images. Extract keyframes where the available tools permit; compare equivalent viewport ratios. Do not claim you analyzed every frame if you only sampled. If unavailable, use the concrete shot observations below and report what you could not open. Do not block all other work on an unavailable optional asset.
+
+====================================================================
+2. OBSERVED SHOT ANALYSIS AND DESIGN LOCK
+====================================================================
+Observed from 1-second interval samples of the original 27.3s desktop hero video:
+0–1s: pink rhubarb scene; modest central upright can with botanicals, large pale background word, left data, right kcal and semicircular carbonation gauge, mini-can selector and price CTA.
+~2s: orange/gold liquid fills the scene with suspended specks; do not implement as striped panels.
+~3s: golden surface returns; ingredients visible, product is not yet settled.
+~4–6s: passionfruit can arrives and creates an impact splash, then tilts and settles; water remains optically coherent.
+~7s: indigo transition covers scene; ~8s surface clears, ~9s product impact/splash; ~10–11s tilted can settles and submerged region remains visible.
+~12s: green full-cover transition; ~13s scene clears; ~14–15s green product arrives/settles.
+~16–25s: existing cart drawer, fridge, mix pack slot interactions and totals. ~26–27s: Cheers confirmation. Timing is approximate observed sample timing; use current project and actual video to refine.
+
+New 17.1s portrait catalog reference, observed 1-second samples:
+0–2s lychee: exact central vertical divide, left half of oversized pink can visible with cut at right edge, complementary yellow left field and pink right field, floating peeled/whole fruit and leaves on right. Product and ingredient alignment is the hero of the composition.
+3–4s mango: identical split grammar, green/yellow field, floating whole/cut mango on right; preserve the visual rhythm, not the other brand's identity.
+5–7s soursop: green can on pale yellow, fruit and leaves right on vivid green; subtle composition changes during hold.
+8–9s watermelon: red can on warm yellow, sliced fruit on salmon right panel.
+10–13s: benefits icon/text screen. These claims belong to the reference brand and MUST NOT be copied as verified Sprig claims. Use only existing demo product descriptors if needed; no separate benefits section required.
+14–17s: Amrut logo/availability outro; do NOT copy its logo, URL, or commercial claims. Use only as an example of clean ending.
+
+Current mobile screenshot: botanical art improved, condensation still looks weak, bright refractive stripe, simple polygon-like petals, gauge needle extends outside its card, bulky center controls obscure product/selector, labels touch glass shelf. Bad transition screenshot shows vertical solid color bands, repetitive outlined bubbles; remove that artifact entirely. Current render quality target is not hyper-sharpening: clear artwork and real microdetail, balanced natural contrast and soft photographic highlight rolloff. Do not increase exposure until white label clips. Do not change branding. These screenshots do not establish live frame rate or audio cause; inspect actual code and runtime.
+
+Visual lock: four themes; background pastel with a matching tinted clear water; soft editorial serif; realistic chilled can; unobstructed title, can, selector and CTA. The collection section is one cohesive group campaign composition; catalog is one section containing four separate split portraits; footer is small. Total page: hero + collection + catalog + footer. No extra hero, testimonials, unrelated sections, pricing page or fake benefits.
+
+====================================================================
+3. SHARED THEME AND FLAVOR MUSIC DATA (TS)
+====================================================================
+Reuse existing product IDs exactly (aliases below must be mapped to actual store IDs). Preserve existing verified/demo price/nutrition values, do not overwrite with guesses. Set the same CSS custom properties for hero, gauge, toggle, catalog and lighting. Initial creative palette (tune to current label assets):
+
+export const flavorArt = {
+ rhubarb: { accent:'#B63D68', ink:'#42152A', background:'#F8EDEF', water:'#BC416E', catalogLeft:'#F3C3CC', catalogRight:'#FCE7E9', light:'#F8A6A6', bpm:112, key:'D minor', genre:'playful nu-disco', voice:'warm wordless hum', ingredients:['rhubarb','pink grapefruit','pink peppercorn'] },
+ passion: { accent:'#B87915', ink:'#43290B', background:'#FAF5E2', water:'#D9A43B', catalogLeft:'#F8D884', catalogRight:'#FFF0C9', light:'#FDC273', bpm:120, key:'A minor', genre:'tropical house', voice:'short melodic vocal chops', ingredients:['passionfruit','lime leaf','lime'] },
+ indigo: { accent:'#6352D8', ink:'#21174B', background:'#EFEEFC', water:'#5145DB', catalogLeft:'#CFC8F5', catalogRight:'#E6E2FA', light:'#A99AFA', bpm:96, key:'F# minor', genre:'dreamy electronic lounge', voice:'airy wordless hum', ingredients:['butterfly pea','lemon','lemon verbena'] },
+ cucumber: { accent:'#39886A', ink:'#173B2B', background:'#EAF5EE', water:'#57B58C', catalogLeft:'#CBE7CE', catalogRight:'#EAF4DB', light:'#A3E5CC', bpm:88, key:'C major', genre:'organic chill house', voice:'soft breathy hum', ingredients:['cucumber','elderflower'] }
+} as const;
+// Validate against products.ts; do not add unsupported ingredients as claims.
+function setTheme(root:HTMLElement, flavor:keyof typeof flavorArt) {
+ const d=flavorArt[flavor];
+ root.style.setProperty('--accent',d.accent); root.style.setProperty('--ink',d.ink);
+ root.style.setProperty('--scene-bg',d.background); root.style.setProperty('--water',d.water);
+}
+
+Derive art/music from committed selected flavor, not a second unrelated store. For a liquid transition, separate pendingFlavor from committedFlavor; update theme, label and music at coordinated commit point, not at button click if old can is still visible. Do not duplicate audio/3D instances in each section. Use one authoritative experience state and keep cart state independent.
+4A. PRODUCT GEOMETRY, MATERIALS, LIGHTING (THREE.JS)
+====================================================================
+Inspect SodaCan.tsx, proceduralTextures.ts, SceneLighting.ts, MiniCanArt.tsx or actual equivalent files. Reuse the existing model/geometry if its proportions are physically convincing. Improve seams, neck, rolled rim, lid, pull tab, bottom concavity and UV placement. The can may be approximately 330ml slim type; match reference proportions instead of arbitrary scaling. Correct normals, bevels and UV seams. Keep geometry consistent across four flavours.
+
+Use an original/licensed high quality GLB if already available and validated; otherwise refine existing LatheGeometry and custom meshes. Do not invent a nonexistent model or claim a procedural mesh is a scanned asset. Separate material regions: bare aluminium lid/neck/base, printed ink-coated body, condensation. Avoid extreme metallic reflections on the white printed label.
+
+Example material initialization (adapt to current asset/color-management pipeline):
+
+import * as THREE from 'three';
+
+function makeCanMaterials(labelMap: THREE.Texture, normalMap: THREE.Texture, roughnessMap: THREE.Texture) {
+  labelMap.colorSpace = THREE.SRGBColorSpace;
+  normalMap.colorSpace = THREE.NoColorSpace;
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+  const metal = new THREE.MeshStandardMaterial({
+    color: 0xc7c9cc, metalness: 1, roughness: 0.30,
+    normalMap, roughnessMap, envMapIntensity: 0.85
+  });
+  const label = new THREE.MeshPhysicalMaterial({
+    map: labelMap, color: 0xffffff, metalness: 0.12, roughness: 0.43,
+    clearcoat: 0.32, clearcoatRoughness: 0.32, envMapIntensity: 0.65
+  });
+  return { metal, label };
+}
+
+These are initial artistic values, not measurements. Inspect actual roughness texture values, because they multiply material roughness. If the ink is printed directly on metal, tune the substrate/ink response without converting white paper-like areas to chrome. Use mipmapping and anisotropic filtering for label clarity; cap anisotropy to renderer.capabilities.getMaxAnisotropy(). Ensure correct texture color space, physically plausible key/fill/rim and no double gamma. Prefer existing studio HDR environment or generate a valid PMREM studio map. Broad rectangular softbox highlights should be graduated, not severe black stripes. Use neutral environment illumination, subtle flavour color bounce and controlled exposure; test all four flavours. Use appropriate renderer tone mapping (e.g. ACESFilmicToneMapping) and sRGB output if consistent with existing pipeline. Do not double tone-map custom shader outputs. Do not change entire project renderer settings without checking consequences for water.
+
+Camera: prefer moderate telephoto-like perspective and restrained distortion. Can top must read as a lid, not a huge stretched ellipse. On normal desktop show more of surrounding environment, not a full-screen can. On mobile reserve distinct title and CTA areas. Keep camera adaptation and object size derived from available hero stage bounds. Do not scale down the entire canvas using CSS transforms.
+
+====================================================================
+4B. REAL COLD CONDENSATION / DROPLET SYSTEM
+====================================================================
+This is a core requirement, not a cosmetic texture overlay. Create droplets with actual visible specular highlights, clear rounded meniscus, varied shape/size and subtle optical distortion. Small beads can use normal/roughness maps; hero-visible larger beads use low-cost instanced geometry attached to the can surface. Avoid opaque white dots, floating detached beads, identical spheres in a grid, large amounts of running water, or plastic bumps. Keep graphics legible. Use stable seeded placement per flavour and a few occasional gravity-driven runoffs. Condensation moves with the can and disappears naturally beneath the waterline; do not spawn airborne beads as condensation.
+
+Example placement and update logic (for a cylinder body section, adapt to actual surface profile and orientation):
+
+const dummy = new THREE.Object3D();
+const normal = new THREE.Vector3();
+const localZ = new THREE.Vector3(0, 0, 1);
+const drops = new THREE.InstancedMesh(dropGeometry, dropletMaterial, count);
+drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+canGroup.add(drops); // coordinates are can-local, so droplets follow the product
+
+function updateDroplet(i, bead, radiusAtY) {
+  const r = radiusAtY(bead.y);
+  normal.set(Math.cos(bead.theta), 0, Math.sin(bead.theta));
+  dummy.position.set(normal.x * (r + bead.height * 0.2), bead.y, normal.z * (r + bead.height * 0.2));
+  dummy.quaternion.setFromUnitVectors(localZ, normal);
+  dummy.scale.set(bead.width, bead.length, bead.height);
+  dummy.updateMatrix();
+  drops.setMatrixAt(i, dummy.matrix);
+}
+// Set instanceMatrix.needsUpdate once after updating dirty instances.
+
+Use a low-cost water-like material for most drops, with high specular response and low roughness. Real transmission for only a limited number of hero beads if GPU/render path supports it; many transmissive instances can be expensive or render incorrectly. For mobile use convincing normal/specular-map beads plus selected geometry. A few animated runoffs merge into elongated streaks; calculate projected world gravity in can-local coordinates for tilted poses if needed. Use dt-based movement, not fixed increments. Recycle beads and keep density bounded. No continuous React setState for individual drops.
+
+Quality presets (starting budgets, profile and adjust): hero desktop 120-250 geometry beads plus dense micro-normal detail; mobile 35-90 geometry beads plus normal detail. Keep actual droplet size consistent with camera/can dimensions. Turn off costly transmission first on low GPU. Test close-ups and normal framing.
+
+====================================================================
+4C. OPTICAL WATER, ICE, BOTANICALS AND SPLASHES
+====================================================================
+Inspect current LiquidSurface, waterShaders, SplashParticles, UnderwaterBubbles, FloatingBotanicals, CanPhysics and LiquidTransition implementations. V2 reportedly has reflection/refraction targets, Fresnel, Beer-Lambert absorption, a ripple pool and splash crown. Refine these rather than duplicating them.
+
+Water is transparent tinted liquid with surface ripples and a visible submerged can. Remove the unnaturally bright horizontal white stripe/cutaway seam. Keep a coherent perspective waterline and ensure surface and underwater shaders sample a compatible scene. Exclude water meshes from reflection/refraction captures; restore visibility, camera state and render targets in finally blocks. Avoid recursive renders and feedback loops. Render opaque scene first, then optical compositing and transparent effects in a tested order. Verify clipping and depth at can-water intersection. The submerged can must look like the same solid object, distorted by liquid optics rather than sliced or transparent.
+
+GLSL optical core (integrate into existing shader with linear-space texture samples, actual depth reconstruction and valid UV bounds):
+
+float ndv = clamp(dot(normalize(N), normalize(V)), 0.0, 1.0);
+float F = 0.0204 + (1.0 - 0.0204) * pow(1.0 - ndv, 5.0);
+vec3 transmittance = exp(-max(uAbsorption, vec3(0.0)) * max(pathLength, 0.0));
+vec3 transmitted = refractedScene * transmittance + uScatterColor * (1.0 - transmittance);
+vec3 waterColor = mix(transmitted, reflectedScene, F);
+// Do not add arbitrary white stripes or apply the color tint twice.
+
+Use physically plausible pathLength from available depth or a documented approximation; avoid treating raw nonlinear depth values as meters. Smooth high-frequency normals, preserve surface specular highlights, and avoid UV stretch at frame edges. Coordinate custom tone mapping/color-space output with Three.js version and render target color space. If no true depth available, use stable bounded thickness approximation and disclose it.
+
+Ice: introduce 3-5 visible ice cubes desktop, 2-3 mobile as an initial budget. Not a requirement to fill the whole screen. Beveled irregular geometry, small cracks/bubbles, rounded corners, varied sizes, refractive highlights, plausible buoyancy (most of the cube submerged), realistic contact waterline. Use subtle motion and collision response when can hits the surface. MeshPhysicalMaterial example for desktop:
+
+const iceMaterial = new THREE.MeshPhysicalMaterial({
+  color: 0xf1faff, metalness: 0, roughness: 0.16,
+  transmission: 0.95, ior: 1.31, thickness: 0.15,
+  attenuationColor: new THREE.Color('#eafaff'), attenuationDistance: 2.5,
+  clearcoat: 0.15
+});
+
+Tune thickness to scene scale. Do not stack several expensive transmission passes unnecessarily; on lower devices use an approximate environment/refraction shader with internal cloudy texture. Do not make ice look like opaque white rounded plastic dice. Test against all liquid colors.
+
+Botanicals: each flavour gets recognisable original/licensed or well-modeled fruit slices/leaves/flowers, not random flat polygons. Lemon/cucumber slices need thickness, rind/pulp texture and moist highlights. Flower petals should have subtle curvature. Keep few assets near the main product, natural drifting, no collision clipping into can. Underwater bubbles rise only below surface and pop/vanish at surface. Use instancing, varied size, rim highlights and a controlled number of suspended botanical specks. Avoid foreground bubbles obscuring text.
+
+Splash: follow reference timing and motion; can approaches at angle, falls with acceleration, impacts, pushes water outward, rises/tilts and settles with damping. Trigger splash from actual world-space bottom rim crossing water height on downward velocity, not a fixed timeout unrelated to contact. Trigger once per drop; avoid repeated events during surface wobble. Use coherent liquid sheets/crown and tapered droplets, gravity, drag, secondary ripples and short-lived foam only if visually supported. Do not claim true CFD when using procedural animation. If an original/licensed baked fluid mesh/VAT exists, integrate as an optional high-quality layer; otherwise improve the existing realtime approximation. Do not make use of Blender/Houdini mandatory inside AI Studio.
+
+Example frame-based impact detector:
+
+const last = { distance: Infinity, armed: false };
+function beginDrop(bottomY, waterY) { last.distance = bottomY - waterY; last.armed = last.distance > 0; }
+function detectImpact(bottomY, waterY, verticalVelocity, x, z) {
+  const d = bottomY - waterY;
+  if (last.armed && last.distance > 0 && d <= 0 && verticalVelocity < -0.08) {
+    last.armed = false;
+    const strength = THREE.MathUtils.clamp(-verticalVelocity / 2, 0.15, 1);
+    // invoke existing ripple pool, splash emitter and synchronized sound exactly once
+    emitImpact({ x, z, strength });
+  }
+  last.distance = d;
+}
+
+The bottomY must be derived from the transformed lower can geometry, not simply center minus height when tilted. Scale thresholds to world units. Use frame dt, capped on tab resume. Coordinate GSAP timeline, physics and idle transforms so only one system owns the impact/translation channel at a time.
+
+====================================================================
+
+====================================================================
+4D. V4 RENDER CORRECTIONS — IMPORTANT OVERRIDES
+====================================================================
+Use the previous geometry/condensation/optics patterns above, with this V4 art direction. Main can is mostly good; keep the existing silhouette and artwork unless a concrete defect requires change. Match Celsius reference for cold beads only: small tightly attached clear water droplets, fine round specular highlights, natural irregular sizes and subtle downward run-off. No copied Celsius logo. Make front label sharper via high-resolution maps, mipmaps, anisotropy and neutral light; avoid sharpening entire canvas into jagged noise. Use sRGB only for color assets, linear for normal/roughness. On a 2048x1024 UV wrap, reserve enough space for print elements; do not stretch text around a seam. Keep the aluminum solid opaque. Correct lower-can view so submerged body is refracted rather than erased. Avoid double reflection/white seam. Balance wide studio key, muted fill and clean edge reflection; not mirror-black stripes. Use natural highlights, not glitter. Use actual modeled droplets for visible medium/large beads plus fine normal map for tiny condensation; tune size to scene dimensions (suggest 0.2–2.5mm physical diameter for small beads with a few larger irregular beads). Use selective instancing and budget; do not run expensive transmission for hundreds of separate meshes. A clear highlight plus dark refractive crescent approximate small beads better than opaque white dots. Keep water droplets attached during rotation, clip or fade where submerged. Do not invent real fluid simulation if only using procedural approximation.
+
+====================================================================
+5. FLUID TRANSITION REPLACEMENT (GLSL + GSAP + STATE)
+====================================================================
+The current 33192.png transition is a negative reference. Identify the actual LiquidTransition component, CSS, canvas and shaders creating the vertical bands. Delete the striped curtain path; do not cover it with another rectangle. Desired motion from original video: tinted liquid sweeps across camera, coherent volume with a natural flowing irregular boundary, submerged bubbles/specks visible through depth and subtle refracted scene, water retreats and new can falls, hits and settles. Avoid solid color bars, columns, flat CSS sine wave as the final liquid, repeated outline circles, black noise dots everywhere, cartoon shapes, white stripe, sudden background flash. A shader approximation is acceptable if visually convincing and disclosed; use optional baked fluid/VAT only if actual valid assets available. No mandatory Blender/Houdini inside AI Studio.
+
+Example screen-space compositing core (not a complete shader; integrate into existing shader pipeline, valid scene color/depth capture in linear space and actual uniform declarations):
+float hash21(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise2(vec2 p) {
+ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+ return mix(mix(hash21(i),hash21(i+vec2(1,0)),u.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),u.x),u.y);
+}
+// uv.y increases upward; progress maps from -margin to 1+margin so endpoints fully uncover/cover.
+float waveHeight(vec2 uv,float progress,float time) {
+ float n=noise2(vec2(uv.x*3.2-time*0.22,time*0.37));
+ return mix(-0.12,1.12,progress)+(n-0.5)*0.11+sin(uv.x*8.0+time*1.2)*0.026;
+}
+// When compositing, use continuous x/y-varying flow, never discrete columns.
+float boundary=waveHeight(vUv,uProgress,uTime)-vUv.y;
+float mask=smoothstep(-0.015,0.015,boundary);
+vec2 offset=vec2(noise2(vUv*8.0+uTime*0.25)-0.5,noise2(vUv*6.0-uTime*0.2)-0.5)*0.025;
+vec3 scene=texture2D(uScene,vUv).rgb;
+vec3 through=texture2D(uScene,clamp(vUv+offset*mask,vec2(0.002),vec2(0.998))).rgb;
+float thickness=max(boundary,0.0)*uDepthScale;
+vec3 T=exp(-max(uAbsorption,vec3(0.0))*thickness);
+vec3 optical=through*T+uWaterScatter*(1.0-T);
+// Add restrained meniscus/reflection from actual surface lighting, not a broad glowing band.
+vec3 composite=mix(scene,optical,mask);
+// Return using the existing renderer's color-space/tone-mapping conventions exactly once.
+
+Improve this core with actual render target sampling, liquid depth layering, gentle caustic patterns (no regular stripes), coherent 3D particle simulation and edge shading as supported. Ensure complete cover endpoints and that hidden scene does not leak during swap. Preload next texture/model and avoid blocking on asset loading during cover. No texture reads from the same currently written render target. Keep existing UI usable during transition, or explicitly mark relevant selector busy; do not block escape/cart. Do not leave a full-screen overlay stuck when context lost, user rapidly switches or component unmounts.
+
+State flow (TS pseudocode with integration points):
+type TransitionPhase='idle'|'submerge'|'cover'|'commit'|'reveal'|'drop'|'settle';
+// Keep one live GSAP timeline, latest pending request, monotonically increasing generation ID.
+// If busy, queue latest target (not every tap). After finally/settle, start latest if different.
+// Cover animation drives shader uProgress from 0 to 1, then commit selected data/texture/theme/music.
+// Reveal drives uProgress from 1 to 0, then trigger existing physics drop and impact detector.
+// Use actual bottom-rim crossing for splash and SFX. All branches restore idle and controls.
+// Proposed durations: 0.25s submerge + 0.45s cover + 0.10s commit + 0.45s reveal + 0.55s drop + 0.45s settle.
+// Tune against reference, not exact original timings. Prevent other animations overwriting owned transform axes.
+// On reduced motion, commit and short opacity dissolve, no large flood or auto dance.
+
+Ensure the visual impact is convincing: liquid crown is a tapered sheet with irregular rim and secondary droplets, not many identical spheres. Use collision strength for wave amplitude, droplet velocities and sound. No flash, no animation loop leaks. Verify by recording each of four transitions. Use a capture comparison at cover, reveal, impact, settle. If real photographed/baked liquid assets cannot be obtained, disclose the realtime limitation; keep interactive core and choose a less complex visually cleaner transition over a childish imitation.
+
+====================================================================
+6. RADIAL GAUGE + TACTILE SWITCH UI — EXACT REFERENCE DIRECTION
+====================================================================
+Gauge reference 33190.jpg has four alternatives: dark circular dial with white-to-purple thick rounded arc, bright knob/star; circular arc with gradient and shadow; segmented radial meter. Choose ONE coherent style: top-left smooth arc with end dot, optional segmented accent only if already compatible. No needle sticking outside or random lines. Do not show an arbitrary percentage as a calorie measure. In Sprig, kcal remains real existing demo number (21/26/9/7 if confirmed). Gauge visual represents carbonation/fizz, based on existing normalized value or a documented qualitative mapping when CO2 absent. Label kcal, fizz and CO2 separately and accurately. Use existing fizz value, not energy drink claims. Keep visible product data. Main numeric typography match premium site; use subtle dot-matrix inspiration only for a small secondary reading if legible, not a font dependency. Theme adaptation: all color/gradient/shadows follow pink/gold/violet/green. Dark dial style may use a subtle tinted dark face, not a permanently neon purple interface; ordinary daylight mode restrained, After Hours can glow slightly more. Match reference visual grammar while staying cohesive with Sprig.
+
+Example React/SVG (replace existing gauge, not duplicate it; use existing animation hooks):
+import {useId} from 'react';
+function FlavorDial({kcal,fizz,co2,level}:{kcal:number;fizz:string;co2?:number|null;level:number}) {
+ const id=useId(); const t=Number.isFinite(level)?Math.min(1,Math.max(0,level)):0;
+ const r=39,c=52,start=135,sweep=270;
+ const pt=(deg:number)=>({x:c+r*Math.cos(deg*Math.PI/180),y:c+r*Math.sin(deg*Math.PI/180)});
+ const a=pt(start),b=pt(start+sweep),tip=pt(start+sweep*t);
+ const path=`M ${a.x} ${a.y} A ${r} ${r} 0 1 1 ${b.x} ${b.y}`;
+ return <figure className="flavor-dial" aria-label={`${kcal} kilocalories per can; fizz ${fizz}${co2==null?'':`, ${co2} volumes CO2`}`}>
+  <svg viewBox="0 0 104 104" aria-hidden="true">
+   <defs><linearGradient id={id} x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stopColor="#ffffff"/><stop offset="100%" stopColor="var(--accent)"/></linearGradient></defs>
+   <path d={path} fill="none" stroke="currentColor" opacity=".16" strokeWidth="7" strokeLinecap="round"/>
+   <path d={path} pathLength="100" fill="none" stroke={`url(#${id})`} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${100*t} 100`} className="dial-progress"/>
+   {t>0&&<circle cx={tip.x} cy={tip.y} r="4" fill="#fff" stroke="var(--accent)" strokeWidth="2"/>}
+  </svg>
+  <span className="dial-number">{kcal}<small>kcal</small></span>
+  <figcaption>{fizz}{co2==null?'':` · ${co2} vol`}</figcaption>
+ </figure>;
+}
+// Animate one displayedLevel value (GSAP/RAF or existing motion system) and derive arc AND dot from it each frame.
+// Do not animate arc independently from endpoint; both must stay on same path. Cancel on unmount.
+// If actual gauge data is unavailable, show a textual fizz descriptor with decorative non-data ring instead.
+
+.flavor-dial { position:relative; isolation:isolate; display:grid; place-items:center; width:clamp(84px,10vw,140px); aspect-ratio:1; margin:0; color:var(--ink); }
+.flavor-dial svg { width:100%; height:100%; overflow:visible; }
+.dial-number { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; font:700 clamp(20px,3vw,40px)/.9 var(--display-font,Georgia); }
+.dial-number small { font:italic 500 11px/1.6 Georgia,serif; }
+.flavor-dial figcaption { position:absolute; bottom:4%; font:500 clamp(8px,.9vw,10px)/1.1 monospace; letter-spacing:.04em; text-align:center; }
+[data-mode="after-hours"] .flavor-dial { color:#fff; filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent) 35%,transparent)); }
+
+Toggle reference 33196.jpg: horizontal dark recessed rail, smooth translucent sliding capsule, large rounded thumb, tiny dot grip, warm internal illumination when on. Adapt to each flavor, use glass lighting intentionally. No big black/orange literal replica in ordinary mode. Actual control semantics: navbar small speaker for SFX (event sounds only); optional After Hours switch with speaker/music note icon and text/aria label; 360° compact standalone button for independent manual/automatic inspection. Do not require music for rotation. If user turns sound SFX off, stop SFX immediately; if master mute exists it must mute both SFX and music. No hidden audio state. Avoid duplicated buttons with conflicting toggles. Keep controls away from can, shelf and CTA. Desktop: in navbar or upper side utility cluster separate from dial. Mobile: one compact two-button row below header/HUD, aligned to available top edge; if width is constrained, single utility disclosure with individually accessible controls. No center floating pills. Sound toggle must remain reachable while dancing.
+
+Example accessible switch (React):
+function AfterHoursSwitch({on,busy,onToggle}:{on:boolean;busy:boolean;onToggle:()=>void}){
+ return <button type="button" role="switch" aria-checked={on} aria-label="After Hours music mode" aria-busy={busy} className="after-switch" data-on={on} onClick={onToggle}>
+  <span className="switch-label">{on?'ON':'OFF'}</span><span aria-hidden="true" className="switch-slider"><span className="switch-grip"/><span className="switch-thumb"/></span>
+ </button>;
+}
+.after-switch { position:relative; width:96px; height:44px; border:1px solid color-mix(in srgb,var(--ink) 16%,transparent); border-radius:999px; background:color-mix(in srgb,var(--scene-bg) 55%,var(--ink)); color:white; cursor:pointer; overflow:hidden; box-shadow:inset 0 2px 5px #0002; }
+.switch-label {position:absolute;top:50%;right:10px;transform:translateY(-50%);font:600 10px/1 system-ui;}
+.switch-slider {position:absolute;left:3px;top:4px;width:53px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:space-around; background:linear-gradient(125deg,#fffc,#ffffff35);border:1px solid #ffffff99;box-shadow:inset 0 1px 2px #fff8,0 2px 5px #0002;transition:transform .34s cubic-bezier(.2,.75,.25,1),background .24s;}
+.switch-thumb {width:25px;height:25px;border-radius:50%;background:linear-gradient(145deg,#fff9,#fff2);border:1px solid #fff8;}
+.switch-grip {width:9px;height:14px;background:radial-gradient(circle,#fff9 1px,transparent 1.4px) 0 0/4px 4px;}
+.after-switch[data-on="true"] {background:color-mix(in srgb,var(--accent) 68%,#241a26);}
+.after-switch[data-on="true"] .switch-slider {transform:translateX(35px);background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 65%,#fff),#ffffff55);}
+.after-switch[data-on="true"] .switch-label {left:10px;right:auto;}
+.after-switch:focus-visible,.utility-button:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.switch-slider{transition:none;}}
+
+Adjust contrast, thumb travel and label positions visually. A 44px minimum touch target is non-negotiable. Use existing icon set (speaker/volume, music, rotate) with visible or accessible labels. Do not use a static image of a toggle; implement genuine state and animation. 360° must show real back/side label, preserve drag ability, gracefully stop when user drags, complete a turn in ~6–9s and restore stable front view if desired. No invented nutritional claims on back. Do not interfere with product movement during liquid transition; pause or resume appropriately.
+
+====================================================================
+7. SOUND DESIGN: REMOVE HISS AND BUILD FOUR ORIGINAL MUSIC IDENTITIES
+====================================================================
+Critical: remove the continuous radio-like shhh noise at its actual source. Inspect useAudio.ts and audio scheduler, ambient buffers, noise oscillators, looping source nodes, autoplay and duplicate contexts. Disable/delete permanent noise loop, ambient noise generators, continuous filtered noise, and stale timers on normal idle. Do not just set a CSS toggle or lower volume. Normal mode is SILENT when idle, even when SFX enabled. Allow only short intentional event sounds. Short filtered noise can be used INSIDE a finite water splash/hi-hat envelope; never continuous broadband noise. Stop/disconnect old nodes and verify no duplicate engine created by React StrictMode, route changes or mode switching.
+
+SFX direction: can-water impact = short low thump plus wet splash tail; liquid wipe = short filtered fluid whoosh; ice = occasional crisp muted glass click on collision, not every frame; manual drag release = brief slosh on sufficient velocity; selector = soft tactile click; pack/fridge = small aluminum/cardboard tap; checkout = restrained original 2–3-note chime only on successful demo checkout. No harsh beeps, continuous bubbles loop or forced ambient. Per-event rate limit and gain headroom. Off means no audible output. Page hidden = pause/suspend, cancel schedulers; do not auto-play on new load. Avoid adding recordings extracted from reference video; no unlicensed music.
+
+MUSIC DIRECTION (original compositions, no artist imitation, no copyrighted samples). Each track should have its own catchy melodic motif, bass, groove, harmony and wordless humming/vocal feel, not merely same loop transposed. Prefer locally bundled original/rights-cleared 20–40 second seamless loops with tasteful mix. Start playback only after explicit After Hours gesture, with clear stop control. If no audio-generation/recording asset capability exists in coding tool, implement an original procedural musical fallback using Web Audio synthesis, harmonic voice/formant approximation and short percussion; label synthetic vocals accurately and disclose that real vocal recordings are not available. No paid API. Use actual generated audio or an actually working scheduler; do not reference nonexistent MP3 files, do not fake playback. Optional genuine wordless vocals need user-supplied or licensed original assets. No lyrics are required.
+
+Rhubarb: 112 BPM, D minor / F major warmth; lively funky nu-disco; bouncy bass, muted chord stabs, warm pluck, light clap, syncopated hook, soft hummed phrase; pink/amber lighting; playful rocking and small beat bounce. Suggested original progression Dm7–Bbmaj7–Fmaj7–Cadd9. Motif MIDI [65,69,72,69,67,65,62,65].
+Passionfruit: 120 BPM, A minor; energetic tropical house; round kick, marimba-like plucks, light shakers, syncopated bass, optional short melodic wordless vocal chops; golden/lime lighting; highest controlled beat response. Progression Am7–Fmaj7–Cadd9–G6. Motif [76,74,72,69,72,74,76,79].
+Butterfly pea: 96 BPM, F# minor; dreamy electronic lounge; soft deep kick, wide airy pad, bell pluck, breathy wordless vowel/hum; violet/blue lighting; graceful rotation, gentle sway. Progression F#m7–Dmaj7–Aadd9–E6. Motif [69,73,76,78,76,73,71,69].
+Cucumber: 88 BPM, C major; organic chill house; gentle acoustic-like pluck, relaxed warm bass, brushed percussion, soft humming; mint/sage lighting; minimal graceful movement. Progression Cmaj7–Am7–Fmaj7–G6. Motif [67,69,64,62,64,67,69,72].
+
+These are creative direction and starting original note patterns, not claims of existing tracks or factual brand values. Compose variations in rhythm, voicing, timbre, arrangement, and use ear to evaluate. Gentle memorable humming means melodic, not an artificial sustained sine beep. If synthesis cannot approximate a human voice pleasantly, use a tasteful melodic synth instead and disclose. Ensure every flavor transition changes MUSIC, not just light color, when mode is on; normal mode never starts music on selecting flavors.
+
+Audio graph (one owned existing AudioContext):
+track A/B gain -> music analyser -> musicBus -> master compressor -> destination
+finite SFX -> sfxBus -> master compressor -> destination
+No continuous ambient bus source. Avoid connecting audio to destination twice. Master mute may act after both buses. Use gain envelopes, not abruptly stopping audible sources. On flavor change commit, crossfade 0.7–1.1s. If different BPM, use simple short fade with overlapping tail only; do not claim beatmatching without doing it. Optional phrase-aligned transition if it does not delay UI. During rapid taps keep at most two tracks active and latest committed flavor. Do not let stale async asset loads reactivate old track. Reuse decoded buffers. No audio from an unmounted engine.
+
+Example actual local-buffer player (TS, integrate into existing AudioContext owner):
+class FlavorMusic {
+ private generation=0;
+ private live:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
+ readonly analyser:AnalyserNode; readonly bus:GainNode;
+ constructor(readonly ctx:AudioContext, master:AudioNode){
+  this.analyser=ctx.createAnalyser();this.analyser.fftSize=1024;this.analyser.smoothingTimeConstant=.72;
+  this.bus=ctx.createGain();this.bus.gain.value=.30;this.analyser.connect(this.bus);this.bus.connect(master);
+ }
+ private fadeOut(v:{source:AudioBufferSourceNode;gain:GainNode},dur=.7){
+  const t=this.ctx.currentTime,p=v.gain.gain;
+  if(typeof p.cancelAndHoldAtTime==='function')p.cancelAndHoldAtTime(t);else{const old=p.value;p.cancelScheduledValues(t);p.setValueAtTime(old,t);}
+  p.linearRampToValueAtTime(0,t+dur);
+  try{v.source.stop(t+dur+.03);}catch{/* source may already have ended */}
+ }
+ async switchTo(load:()=>Promise<AudioBuffer>){
+  const token=++this.generation;
+  const buffer=await load(); // use cached decoded buffer; handle rejected promise in caller
+  if(token!==this.generation||this.ctx.state!=='running')return;
+  // Rapid changes: stop any older fading source before starting a new one; retain max one outgoing.
+  while(this.live.length>1){const old=this.live.shift()!;try{old.source.stop();}catch{}old.source.disconnect();old.gain.disconnect();}
+  for(const v of this.live)this.fadeOut(v,.8);
+  const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+  source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain);gain.connect(this.analyser);
+  const v={source,gain};this.live.push(v);
+  source.onended=()=>{source.disconnect();gain.disconnect();this.live=this.live.filter(x=>x!==v);};
+  const t=this.ctx.currentTime;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.8);source.start(t);
+ }
+ stop(){++this.generation;for(const v of [...this.live])this.fadeOut(v,.18);}
+ dispose(){++this.generation;for(const v of this.live){try{v.source.stop();}catch{}v.source.disconnect();v.gain.disconnect();}this.live=[];this.analyser.disconnect();this.bus.disconnect();}
+}
+// Unlock ctx.resume() in user click before loading. Ensure current mode/visibility still permits play.
+// A real load function must fetch an existing bundled asset and decodeAudioData, or generate an actual AudioBuffer.
+// Do not close a shared AudioContext unless this owner created it. On visibility change stop and resume from selected track only when permitted. Error state is nonblocking.
+
+Original synth fallback implementation pattern: generate a deterministic 8–16 bar loop with OfflineAudioContext (supported browsers; fallback live scheduler if absent). Use sample rate supported by ctx, beat=60/bpm, exact bars and seamless tails; generate per flavor. A real human voice is NOT implied. Render chord pads, kick, bass and motif; use vowel-like formant synth with bandpasses and vibrato, varied envelopes. Do not use continuous noise. Example note utility:
+const hz=(midi:number)=>440*Math.pow(2,(midi-69)/12);
+function note(ctx:BaseAudioContext,dest:AudioNode,t:number,midi:number,d:number,amp=.05,type:OscillatorType='triangle'){
+ const osc=ctx.createOscillator(),g=ctx.createGain();osc.type=type;osc.frequency.value=hz(midi);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.06,d));osc.connect(g);g.connect(dest);osc.start(t);osc.stop(t+Math.max(.07,d)+.01);
+}
+function hum(ctx:BaseAudioContext,dest:AudioNode,t:number,midi:number,d:number,amp=.055){
+ const carrier=ctx.createOscillator(),vib=ctx.createOscillator(),vg=ctx.createGain(),envelope=ctx.createGain();
+ carrier.type='triangle';carrier.frequency.value=hz(midi);vib.frequency.value=4.8;vg.gain.value=2.5;vib.connect(vg);vg.connect(carrier.frequency);
+ for(const [f,weight] of [[320,.72],[780,.20],[1700,.08]]){
+  const bp=ctx.createBiquadFilter(),g=ctx.createGain();bp.type='bandpass';bp.frequency.value=f;bp.Q=1.2;g.gain.value=weight;carrier.connect(bp);bp.connect(g);g.connect(envelope);
+ }
+ const dur=Math.max(.16,d);envelope.gain.setValueAtTime(.0001,t);envelope.gain.exponentialRampToValueAtTime(amp,t+.065);envelope.gain.exponentialRampToValueAtTime(.0001,t+dur);envelope.connect(dest);carrier.start(t);vib.start(t);carrier.stop(t+dur+.01);vib.stop(t+dur+.01);
+}
+function kick(ctx:BaseAudioContext,dest:AudioNode,t:number,amp=.20){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(dest);o.start(t);o.stop(t+.2);
+}
+// Build renderFlavorLoop(flavor) with actual per-flavor chord MIDI voicings, syncopated bass,
+// finite percussion and motif/hum; use exact loop length and handle tail wrap or short crossfade.
+// Use a compressor and headroom, do not rely on a high volume to make the music feel energetic.
+// Test four distinct arrangements through speakers/headphones; reject unpleasant hiss, clipping,
+// synthetic screech or repetitive identical loops. Do not claim real vocals from these oscillators.
+
+====================================================================
+8. AFTER HOURS REAL AUDIO REACTIVITY / BAR LIGHTING
+====================================================================
+Mode is optional. Default daylight experience unchanged, shopping always works. On deliberate music toggle, resume audio, begin selected flavor's own track, fade light to tasteful premium bar ambience, subtly change water reflections and backdrop, dance to actual analysed music. 360 inspection can be enabled independent of music. Do not use a timer masquerading as music reactivity. Smoothly restore default lighting/camera/pose on stop. Can moves like a physical product, not elastic rubber. Keep realistic packaging visible. No strobe, flashing, heavy neon, sudden black screen or rapid camera shake. If reduced motion, keep music optional but no automatic dance/rotation or pulsing light. On device low tier reduce reflections/particles before sacrificing shopping usability.
+
+Example analyser smoothing and motion ownership (adapt to current imperative render loop):
+const bands=new Uint8Array(engine.analyser.frequencyBinCount);
+const smooth={bass:0,mid:0,high:0};
+function bandAverage(arr:Uint8Array,sampleRate:number,fftSize:number,lo:number,hi:number){
+ const step=sampleRate/fftSize;const a=Math.max(0,Math.ceil(lo/step));const b=Math.min(arr.length-1,Math.floor(hi/step));let sum=0;for(let i=a;i<=b;i++)sum+=arr[i]/255;return b>=a?sum/(b-a+1):0;
+}
+function updateMusicMotion(dt:number,time:number){
+ const d=Math.min(dt,.05);const active=modeOn && audioPlaying && !reducedMotion && !transitionBusy && !dragging;
+ if(active)engine.analyser.getByteFrequencyData(bands);
+ for(const [k,lo,hi] of [['bass',40,160],['mid',160,2200],['high',2200,6500]] as const){
+  const x=active?bandAverage(bands,engine.ctx.sampleRate,engine.analyser.fftSize,lo,hi):0;
+  smooth[k]+=(x-smooth[k])*(1-Math.exp(-d*(x>smooth[k]?12:5)));
+ }
+ // Use a separate additive dancePivot nested under the existing physical can transform.
+ // Do not overwrite GSAP/drop/drag transforms. Clamp in actual scene units.
+ dancePivot.position.y=.055*smooth.bass;
+ dancePivot.rotation.z=.10*smooth.mid*Math.sin(time*2.0);
+ dancePivot.rotation.x=.045*smooth.bass*Math.sin(time*1.4);
+ // Independent yaw controller for 360; pause on drag and transition. Smooth and bounded.
+ if(active && autoSpin) yawPivot.rotation.y+=d*(Math.PI*2/8);
+ // Update light target intensity and subtle ripple emission from smoothed bass onset,
+ // rate-limit to avoid triggering a splash every frame; no strobe.
+}
+
+Art direction per flavor: Rhubarb warm rose with amber edge, playful; Passion golden tropical light, strongest rhythm; Indigo blue/violet soft pool light, dreamy; Cucumber muted green and warm white, gentle. Use existing area lights and environment maps, not an expensive second scene. Interpolate actual THREE.Color and intensity values over ~0.7–1.2s with GSAP or existing animation system. Keep label exposure and color accuracy; accent bounce only. Water reacts with restrained ripples and changing reflection colors, not impossible beat-scale floods. Keep sound and rotation controls visible in mode, contrast all HUD/CTA, restore when off. Stop/defer animation and music appropriately when hero offscreen; user can intentionally continue music while browsing sections if explicit UI indicates it, otherwise fade/pause on leaving hero. Default policy: pause music when hero leaves view, provide a clear play control on return; no hidden audio.
+
+====================================================================
+9. NEW SECTION 1 — ONE COHESIVE FOUR-PRODUCT CAMPAIGN IMAGE
+====================================================================
+Add normal scrolling content below the full-screen hero. Preserve hero, remove any global body overflow:hidden except while drawer open. No scroll-jacking on mobile. One group composition featuring all four original Sprig cans, not four separately cropped tiles, and not the other brand's packaging. The Natchro image has color fields and staggered pedestal blocks with floating leaves. Use those composition cues with Sprig's own pastel color tones, botanicals and typography. All cans fully recognizable and sized in a coherent camera view. Light from one direction; real contact shadows; no duplicate brands/extra can. Product artwork consistent with existing hero. Use one high quality original composite render or studio photograph-style image (desktop landscape and mobile portrait crop or separately composed mobile rendition) with no baked headline so responsive HTML remains legible. If image creation tool exists, generate with existing actual can assets as references. Otherwise render four existing meshes in one Three.js studio camera to an offscreen PNG, or composite actual transparent can renders using one coherent shadow/lighting treatment. No pretend photo if no asset available. Do not rely on CSS drawings of products. Mobile must show all 4 together in same artwork; do not replace with single-product carousel.
+
+Image production brief: 'Premium botanical sparkling soda collection, four existing Sprig slim 330ml aluminum cans with correct labels (rhubarb pink, passionfruit gold, butterfly pea violet, cucumber green); real cold beads, softbox studio lighting, color-coordinated staggered podiums, minimal recognisable fresh botanical accents, clean pastel colour fields, coherent perspective, realistic contact shadows, crisp print, editorial campaign photo, no extra text, no other brand, no watermark.' Target master 2400x1500, mobile composition 1200x1500 if landscape crop would cut cans; sizes are suggested, not hard requirements. Export WebP optimized + optional AVIF if supported. Keep real PNG alpha for individual product assets. Do not invent paths: generate and verify before imports. Use accessible image alt and optional real product links/buttons in HTML.
+
+Example component once assets exist:
+function CollectionShowcase({wide,portrait,onExplore}:{wide:string;portrait?:string;onExplore:()=>void}){
+ return <section id="collection" className="collection" aria-labelledby="collection-title">
+  <div className="collection-copy"><p className="eyebrow">THE BOTANICAL COLLECTION</p><h2 id="collection-title">Four ways to fizz.</h2><button type="button" onClick={onExplore}>Explore flavours</button></div>
+  <picture>{portrait&&<source media="(max-width:640px)" srcSet={portrait}/>}<img src={wide} alt="Four Sprig botanical soda flavours together on studio podiums" loading="lazy" decoding="async" width="2400" height="1500"/></picture>
+ </section>;
+}
+.collection {padding:clamp(32px,7vw,104px) clamp(16px,5vw,72px);background:#f8f5ef;color:#241f22;}
+.collection-copy {display:flex;flex-wrap:wrap;align-items:end;gap:14px;justify-content:space-between;margin-bottom:24px;}
+.collection-copy h2 {font:700 clamp(36px,6vw,86px)/.94 var(--display-font,Georgia);margin:0;letter-spacing:-.045em;}
+.collection picture,.collection img {display:block;width:100%;} .collection img {height:auto;object-fit:contain;}
+@media(max-width:640px){.collection-copy{display:grid;justify-items:start}.collection img{aspect-ratio:auto;object-fit:contain;}}
+
+Do not let heading or CTA cover the cans. Use a restrained scroll reveal (opacity/translate 12px) only if it does not cause layout shift. Avoid loading full 3D scene again below hero. Use static campaign render. Link explore to actual catalog or hero, not dead href. Preserve current active flavor when simply browsing collection.
+
+====================================================================
+10. NEW SECTION 2 — FOUR SPLIT PRODUCT PHOTOSHOOT CATALOG PANELS
+====================================================================
+Exact visual rule from 33194.mp4: central straight vertical seam. Left panel = LEFT HALF of oversized can (right edge cut cleanly at central seam). Right panel = real ingredient photography; its compositions balance that missing right half. Both panels meet seamlessly; no white gutter, no diagonal cut, no generic cards with icon lists. This resolves the ambiguous wording using observed video. Same left-can/right-ingredient grammar for ALL four, no alternating sides. Use existing Sprig labels, not Amrut. On mobile preserve split (do not stack the two halves). On desktop present 4 portrait panels in responsive 2x2 or 4-column layout if width and readability permit, 2x2 default for larger image scale, 1 column mobile; each panel gets clear full-height crop. Every flavor has its own complementary pastel color fields. Product metadata and real add/select controls in a tidy caption below image, not inside seam. Avoid huge UI overlay on product photo. Use original high-res ingredients, no unrelated mango/lychee/soursop/watermelon; choose current botanicals.
+
+Asset art direction per card: RHUBARB — stalk sections, pink grapefruit cut cross-section, peppercorn clusters, moisture; PASSION — whole and halved passionfruit with real glossy seeds, lime leaf and lime; INDIGO — butterfly pea blossoms, lemon wedges/slices, green verbena if in actual product data; CUCUMBER — moist cucumber cross-sections, elderflower sprigs, appropriate fresh greens. Ingredient identity follows verified existing demo data. Right composition 2–4 pieces arranged from upper mid to bottom, varied size, natural shadows/photographic cutouts, no flat polygons. Left can crop exactly centered at seam; use same full can asset and CSS cropping to achieve half, not generate a deformed half cylinder. All photos visually crisp and natural cold condensation consistent with hero. Optional local asset targets (illustrative, must be generated/verified): src/assets/campaign/{rhubarb,passion,indigo,cucumber}-can.webp and -ingredients.webp. Use original/rights-cleared assets. Right ingredients composite may have transparent alpha or matching background. If image tool unavailable, use actual high-resolution rendered existing assets or licensed photos. Do not claim perfect photography from low-poly primitives; report gap if unavoidable.
+
+TypeScript structure (map actual paths via imports or Vite import.meta.glob after verifying):
+type CatalogItem={id:string;name:string;subtitle:string;leftColor:string;rightColor:string;can:string;ingredients:string;ingredientAlt:string};
+function CatalogPanel({item,onSelect}:{item:CatalogItem;onSelect:(id:string)=>void}){
+ return <article className="catalog-item">
+  <div className="split-shot" style={{'--left-bg':item.leftColor,'--right-bg':item.rightColor} as React.CSSProperties}>
+   <div className="shot-left"><img className="half-can" src={item.can} alt={`${item.name} Sprig can`} loading="lazy" decoding="async"/></div>
+   <div className="shot-right"><img className="shot-ingredients" src={item.ingredients} alt={item.ingredientAlt} loading="lazy" decoding="async"/></div>
+  </div>
+  <div className="catalog-caption"><div><h3>{item.name}</h3><p>{item.subtitle}</p></div><button type="button" onClick={()=>onSelect(item.id)} aria-label={`Explore ${item.name}`}>Explore <span aria-hidden="true">↗</span></button></div>
+ </article>;
+}
+function ProductCatalog({items,onSelect}:{items:CatalogItem[];onSelect:(id:string)=>void}){
+ return <section id="catalog" aria-labelledby="catalog-title" className="catalog"><header><p className="eyebrow">MEET THE FLAVOURS</p><h2 id="catalog-title">Botanicals, up close.</h2></header><div className="catalog-grid">{items.map(item=><CatalogPanel key={item.id} item={item} onSelect={onSelect}/>)}</div></section>;
+}
+.catalog{padding:clamp(32px,6vw,92px) clamp(16px,5vw,72px);background:#fbfaf7;color:#241f22;}
+.catalog h2{font:700 clamp(32px,5vw,72px)/1 var(--display-font,Georgia);margin:0 0 28px;}
+.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px);}
+.catalog-item{min-width:0;}.split-shot{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:4/5;position:relative;overflow:hidden;isolation:isolate;}
+.shot-left,.shot-right{position:relative;min-width:0;overflow:hidden;}.shot-left{background:var(--left-bg)}.shot-right{background:var(--right-bg)}
+/* Center the entire isolated can on the seam, so only its left half is visible. Asset must be trimmed to real bounds, not padded excessively. */
+.half-can{position:absolute;right:0;top:50%;transform:translate(50%,-50%);height:80%;width:auto;max-width:none;object-fit:contain;filter:drop-shadow(-4px 6px 9px #0002);}
+.shot-ingredients{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;}
+.catalog-caption{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px 0;}.catalog-caption h3{font:700 clamp(20px,3vw,34px)/1.05 var(--display-font,Georgia);margin:0;}.catalog-caption p{margin:5px 0 0;}.catalog-caption button{min-height:44px;flex:none;}
+@media(max-width:640px){.catalog-grid{grid-template-columns:1fr;}.split-shot{aspect-ratio:4/5;}.catalog-caption{align-items:flex-start;}}
+
+Actual video has a 9:16 portrait, choose 4:5 web cards for practical mobile scrolling; if user wants exact tall video shape use 9:16 while keeping same seam. This is an intentional web adaptation. Ensure transparent can image is trimmed and centerline aligned; validate at multiple widths. If rendered image already has a colored backdrop, avoid CSS filters or clipping that mismatch seam. Add a restrained animation: on entering viewport, left can translate vertically ~12px into place and right ingredients float in softly with a 100ms stagger; no forced looping every 2 seconds; optional GSAP timeline with IntersectionObserver and reduced-motion. User scroll controls pacing; all four panels accessible at once. On Explore, update existing hero flavor via transition and scroll to hero, or open existing product detail; do not invent a new route. Keep catalog CTA distinct from demo add-to-cart. No automatic unwanted audio triggered by scroll.
+
+====================================================================
+11. FOOTER AND DOCUMENT FLOW
+====================================================================
+Simple footer only. Include existing sprig. mark, short neutral descriptor ('Sparkling botanical soda — concept experience'), functional in-page links to Flavours/Collection/Catalog, existing Stockists if it works, Bag button (opens current drawer), and small 'Unofficial website redesign concept • Brandier Studio' disclosure. No fake contact info, verified stockists, copyright claims, social URLs, newsletter or third-party logo. No false official client affiliation. Use responsive two-column to stacked layout, neutral background, thin divider, accessible links. If no stockists data, preserve existing demo labeling. Avoid adding heavy animation. Keep normal scroll below hero and no sticky overlay blocking it. Provide a subtle 'Explore the collection' down link in hero only if space permits; it must not collide with selectors or CTA.
+
+Example page composition (adapt existing App.tsx):
+<main>
+ <ExistingExperience id="flavours" />
+ <CollectionShowcase wide={verifiedGroupImage} portrait={verifiedMobileGroupImage} onExplore={scrollToCatalog} />
+ <ProductCatalog items={verifiedCatalogItems} onSelect={selectAndScrollToHero}/>
+</main>
+<Footer onOpenBag={openExistingCart}/>
+{/* Existing shared CartDrawer / CheckoutSuccess remain mounted once at app level. */}
+
+====================================================================
+12. MOBILE-FIRST LAYOUT AND PERFORMANCE (CSS + JS)
+====================================================================
+Do not judge desktop from narrow AI Studio split preview. Test actual viewport/container. Reserve explicit header, HUD, control and product stage, selector and CTA zones; no absolute mid-screen controls. Desktop match original relative layout with modest central can and breathing room; mobile maintain clear title, kcal/dial, unobstructed can and bottom buttons. Use existing canvas scene behind HUD or dedicated stage depending actual camera. On narrow/short screens allow hero to extend in document flow rather than cram. Do not clip titles or selector labels. Remove decorative liquid-glass shelf if it crowds labels; retain simple selected dot/underline. Keep all four options tappable; no horizontal overflow. Avoid scaling whole scene via CSS transform. Cart full-screen mobile, focus trap, body lock only when drawer open, restore scroll position. Never globally block touch scroll; use pointer capture only for actual horizontal rotation, allow vertical scroll where possible.
+
+.hero-shell{position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto auto minmax(240px,1fr) auto;min-height:100svh;min-height:100dvh;overflow:clip;background:var(--scene-bg);color:var(--ink);}
+.hero-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;}
+.hero-navbar,.hero-hud,.utility-row,.hero-bottom{position:relative;z-index:1;min-width:0;}
+.hero-hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:0 clamp(16px,3vw,48px);align-items:start;}
+.utility-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:4px clamp(16px,3vw,48px);flex-wrap:wrap;}
+.utility-button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.hero-stage{min-height:240px;min-width:0;}.hero-bottom{display:grid;gap:12px;padding:12px clamp(16px,4vw,56px) max(16px,env(safe-area-inset-bottom));}
+.flavour-selector{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,2vw,16px);max-width:400px;margin:auto;width:100%;}
+.flavour-selector button{min-width:0;min-height:44px;}.flavour-selector img{max-width:100%;object-fit:contain;}.flavour-selector label{font-size:clamp(9px,2.4vw,13px);}
+@media(min-width:1000px){.hero-shell{grid-template-rows:auto auto auto minmax(320px,1fr) auto;}.hero-bottom{grid-template-columns:1fr minmax(250px,400px) 1fr;align-items:end;}}
+@media(max-width:600px){.hero-shell{min-height:max(100svh,660px);}.hero-hud{gap:8px;}.product-heading{font-size:clamp(23px,7vw,38px);overflow-wrap:anywhere;}.utility-row{justify-content:flex-end;}.hero-bottom{gap:8px;}.cart-drawer{width:100%;max-width:100%;height:100dvh;overflow-y:auto;overscroll-behavior:contain;}}
+@media(max-height:500px) and (orientation:landscape){.hero-shell{min-height:620px;}}
+@media(prefers-reduced-motion:reduce){.catalog-item,.collection picture,.utility-button{animation:none!important;transition:none!important;}}
+
+Use ResizeObserver on actual hero container and reserved stage; update renderer size and camera projection and target. Account for DPR cap and actual buffer size. Use projected can bounding box to ensure it fits measured safe stage and respects waterline. Start mobile can width ~35–47% of viewport, height based on stage; desktop smaller proportion like reference. Do not simply change FOV and distort geometry. Keep accurate perspective. Use separate scene quality tiers, based on capability and measured frame timing (not user-agent alone). Reduce render target resolution, particle count, water normals, transmission complexity. Avoid recreating expensive textures each frame. Reuse static thumbnails for cart/gallery. Lazy-load below-fold images. Pause or reduce WebGL rendering offscreen, dispose on unmount, handle context loss and restore. Provide functional static image fallback if WebGL unavailable. Use actual image files optimized for mobile. Respect reduced motion. No claim of guaranteed 60fps on all devices. Aim 60fps on capable hardware and usable 30fps tier on mobile if measured; report actual device and results, not invented benchmark.
+
+====================================================================
+13. PRESERVE CART / FRIDGE / MIX-PACK
+====================================================================
+Existing fridge/cart improvement is good. Keep working behavior. Ensure hero can render, miniature selector, fridge and carton share consistent art and proportions. Sharpen existing cached render once per flavor, not per frame. Tray may use existing photo asset; align each slot exactly to cavities at responsive sizes; realistic mini cans fill cavities, not floating tiny stickers. Preserve quantities, random fill, removal, add mixed pack exactly 12, clear, price/deposit calculations and server-side validation, demo checkout and Cheers. Preserve cart persistence. Do not reset cart on flavor/section/music changes. When cart opens, pause or duck music deliberately and restore if appropriate; never duplicate playback. Keep focus management and keyboard support. Use short SFX only if enabled. No real payment collection. Verify current server endpoints and no regression.
+
+====================================================================
+14. FILE MAP AND EXECUTION PHASES
+====================================================================
+Inspect actual repository first, map equivalent files instead of creating duplicate systems. Likely existing: src/components/experience/Experience.tsx, SodaCan.tsx, proceduralTextures.ts, SceneLighting.ts, LiquidSurface.tsx, waterShaders.ts, SplashParticles.ts, UnderwaterBubbles.ts, FloatingBotanicals.ts, CanPhysics.ts, LiquidTransition.tsx, WebGLFallback.tsx; src/components/interface/CarbonationGauge.tsx, CalorieCounter.tsx, MiniCanArt.tsx, FlavourSelector.tsx, Navbar.tsx, ProductHeading.tsx, AddToCart.tsx; src/components/cart/FridgeDisplay.tsx, MixPackBuilder.tsx, CartDrawer.tsx, OrderSummary.tsx; src/hooks/useAudio.ts; src/store/experienceStore.ts and cartStore.ts; data/products.ts; App.tsx; global CSS; server.ts. Confirm spelling and extensions, not assumptions.
+
+Potential new files (only if no existing equivalent): src/data/flavorArt.ts, src/audio/flavorMusic.ts, src/audio/originalLoops.ts, src/components/interface/FlavorDial.tsx, UtilityControls.tsx, src/components/sections/CollectionShowcase.tsx, ProductCatalog.tsx, src/components/layout/Footer.tsx, src/assets/campaign/ verified images, src/assets/audio/ verified original audio, docs/ASSET_LEDGER.md. Keep imports consistent. Do not migrate architecture. Use installed package manager and lockfile. Use compatible CSS and Three.js version; check package.json and shader version before adding code. Use no unnecessary dependencies. Do not include copyrighted reference media in published production output. Save provenance and disclose generated/demo assets.
+
+Pass 0: inspect inputs and actual app; checkpoint; identify current warning(s) and hiss source. Record baseline screenshots at full desktop and actual mobile dimensions. Design contract: confirm theme, gauge shape, utility placement, four products composition, split seam and audio identities. Use HTML/CSS/SVG/asset mockup inside existing preview if necessary; no separate rebuild or invented final images.
+Pass 1: remove hiss, fix clipped gauge and controls; test baseline cart and mobile scroll.
+Pass 2: photorealism and liquid transition; use existing model and improve water/ice/ingredients; compare matching screenshots/video.
+Pass 3: four-track music + optional dance mode; test switching and mute, visibility and reduced motion, track loading/cleanup, 360 and drag.
+Pass 4: group collection + catalog + footer; create actual assets, verify file existence, correct seam and mobile layout. Preserve hero and cart.
+Pass 5: performance and regression QA; build and test. If limits prevent completion, report precise blockers, leave working state and do not claim complete.
+
+====================================================================
+15. ACCEPTANCE TESTS / FINAL REPORT — NO FAKE SUCCESS
+====================================================================
+Run package.json scripts actually present. Examples: npm run build; npx tsc --noEmit if TS installed and script appropriate; npm run lint only if configured; npm run test only if present; use existing package manager. Check dev server and existing /api/health and /api/checkout (demo payload only). Do not overwrite package.json merely to claim commands passed. Test actual rendered page with available browser tools, not just successful compilation. Record console warnings/errors and fix regressions. Do not report runtime tests not run. Use full viewport desktop 1440x900/1206x720, tablet 768x1024, phones 360x800, 390x844, 430x932 and short landscape. If browser tools unavailable, clearly state what still needs manual verification. AI Studio split-pane is not full desktop proof.
+
+Visual checklist: (1) labels sharp and exposure balanced, not over-sharpened; (2) realistic chilled clear beads and natural runoff, no fake white dots; (3) visible coherent submerged can, realistic ice and botanicals; (4) liquid wipe no vertical bands, no cartoon bubble wall; impact/splash visibly coherent; (5) ring and endpoint never clip, kcal correct for active flavor, theme adapted; (6) controls no longer obstruct product, selector or CTA; (7) all four products in one group composition, correct assets, mobile all visible; (8) all four catalog panels maintain same center seam, left half can/right ingredients; (9) minimal footer, functional links, no false claims; (10) no horizontal overflow, body can scroll, readable UI and accessible touch targets.
+
+Audio/interaction checklist: idle silence (normal mode and SFX-enabled idle); no constant noise/hiss; no audio before gesture; four distinct original tracks with appropriate BPM/arrangement; smooth switches with no overlapping stale track, clipping or extra AudioContexts; actual FFT-reactive can/lighting/water when enabled; stable normal mode restored on off; independent 360 rotation, drag and cart functional; master mute actually silent; visibility handling, no timer leaks, reduced-motion works. Verify on available phone/browser; do not claim acoustic quality if you cannot listen to output. Confirm source/rights for any recordings. No real vocals claimed if using synth. No autoplay. Test repeated rapid flavor taps, mode on/off, scroll off hero, back, cart opening and closing, checkout, reload; no stuck overlays.
+
+Functionality checklist: 4 flavor selectors; existing cart add/remove/qty; 12-slot mixed pack; random fill and clear; totals/deposit; server checkout validation; demo confirmation; scroll and focus return; WebGL failure fallback; no broken asset network requests. Test visual and runtime separately.
+
+Report in concise table: actual files changed, reference files actually accessed, assets actually created (or approximated), previous hiss source and removal, music implementation for each flavor (recording vs synthesized fallback), lighting/rotation behavior, gauge/control fixes, 3D and water limits, collection/cat/footer summary, tests actually executed/results, remaining manual checks. Include before/after screenshot or preview if tools support. Preserve existing working project. Do not claim an exact match to commercial video or professional audio recording if not achieved. Prioritize working reliable high quality over feature-count. Begin inspection, then implementation now.
