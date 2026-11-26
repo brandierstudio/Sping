@@ -201,6 +201,10 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
     const uHighlightColor = new THREE.Color('#F09BB8');
     const uSpeckColor = new THREE.Color('#42152A');
 
+    let initialized = false;
+    const initialize = () => {
+      if (initialized) return;
+      initialized = true;
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
@@ -249,11 +253,12 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
       container.appendChild(fallbackCanvas);
       fallbackCtx = fallbackCanvas.getContext('2d');
     }
+    };
 
     const resize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25, Math.sqrt(1500000 / Math.max(1, w*h)));
       if (renderer && material) {
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, false);
@@ -265,10 +270,10 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
       }
     };
 
-    resize();
     window.addEventListener('resize', resize);
 
     let rafId = 0;
+    let idleTimer = 0;
     let wasVisible = false;
 
     const draw = (now: number) => {
@@ -285,10 +290,11 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
           }
           container.style.visibility = 'hidden';
         }
-        rafId = requestAnimationFrame(draw);
+        idleTimer = window.setTimeout(() => { rafId = requestAnimationFrame(draw); }, 55);
         return;
       }
 
+      if (!initialized) { initialize(); resize(); }
       if (!wasVisible) {
         wasVisible = true;
         container.style.visibility = 'visible';
@@ -345,6 +351,7 @@ export const LiquidTransition: React.FC<LiquidTransitionProps> = ({ controllerRe
 
     return () => {
       cancelAnimationFrame(rafId);
+      window.clearTimeout(idleTimer);
       window.removeEventListener('resize', resize);
       sceneTexture?.dispose();
       emptyScene.dispose();

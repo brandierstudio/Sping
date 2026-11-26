@@ -64,10 +64,10 @@ export function detectDevicePerformance(): DevicePerformanceProfile {
   const maxDprCap = isSoftwareGl
     ? 1
     : tier === 'HIGH'
-      ? 1.8
+      ? 1.5
       : tier === 'MEDIUM'
-        ? 1.4
-        : 1.15;
+        ? 1.25
+        : 1.0;
 
   cachedProfile = {
     webglSupported,

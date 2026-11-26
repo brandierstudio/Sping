@@ -12,7 +12,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useExperienceStore } from '../../store/experienceStore';
 import type { FlavourId } from '../../types';
 import type { IntroStageBridge } from '../../hooks/useIntroController';
-import { INTRO_BOTANICAL_CUTOUT_URLS, preloadAllLabelArt } from './assetRegistry';
+import { INTRO_BOTANICAL_CUTOUT_URLS, preloadAllLabelArt, preloadFlavourLabelArt } from './assetRegistry';
 import { createCanLidRig, type CanLidRig } from './CanLidRig';
 import { bakeCanonicalCanThumbnails } from './canonicalCanThumbnails';
 import {
@@ -508,11 +508,13 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
   // Mount single shared Three.js WebGLRenderer once in dedicated ref container
   useEffect(() => {
+    const initialize = () => {
     const mount = canvasMountRef.current;
     if (!mount) return;
 
     const perf = detectDevicePerformance();
     useExperienceStore.getState().setQualityTier(perf.tier);
+    const initialLabelReady = preloadFlavourLabelArt(useExperienceStore.getState().activeFlavour);
 
     const bypassIntroOnWebGLFailure = () => {
       engineRef.current.webglReady = false;
@@ -565,7 +567,9 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
-    renderer.setPixelRatio(perf.maxDpr);
+    const resolutionFor = (w: number, h: number) => Math.min(perf.maxDpr, Math.sqrt((perf.isMobile ? 1250000 : 2300000) / Math.max(1, w * h)));
+    let renderDpr = resolutionFor(mount.clientWidth || window.innerWidth, mount.clientHeight || window.innerHeight);
+    renderer.setPixelRatio(renderDpr);
     renderer.setSize(
       mount.clientWidth || window.innerWidth,
       mount.clientHeight || window.innerHeight,
@@ -688,33 +692,51 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       );
     }
 
-    if (!perf.isSoftwareGl) {
-      renderer.compile(scene, camera);
-      renderer.compile(lidRig.scene, lidRig.camera);
-    }
-
     let isDisposed = false;
-
-    const fontsReady =
-      typeof document !== 'undefined' && document.fonts?.ready
-        ? document.fonts.ready.catch(() => undefined)
-        : Promise.resolve();
-
-    Promise.all([preloadAllLabelArt(), fontsReady]).then(() => {
+    let firstFrameRendered = false;
+    // Images and studio packshots are progressive enhancements, not entry gates.
+    const refreshCurrentArt = () => {
       if (isDisposed) return;
       invalidateLabelTextureCache();
-      canRig.setFlavour(engineRef.current.currentRenderedFlavour, maxAnisotropy);
-      lidRig.setFlavour(engineRef.current.currentRenderedFlavour, maxAnisotropy);
-      const thumbnails = bakeCanonicalCanThumbnails(perf.isSoftwareGl);
-      useExperienceStore.getState().setCanThumbnails(thumbnails);
-      useExperienceStore.getState().setSceneReady(true);
-    });
+      const current = engineRef.current.currentRenderedFlavour;
+      canRig.setFlavour(current, maxAnisotropy);
+      lidRig.setFlavour(current, maxAnisotropy);
+    };
+    const allLabelsReady = initialLabelReady.then(() => {
+      refreshCurrentArt();
+      return preloadAllLabelArt();
+    }).then(refreshCurrentArt);
 
-    const readyFallbackTimer = window.setTimeout(() => {
-      if (!isDisposed) {
-        useExperienceStore.getState().setSceneReady(true);
+    const waitForQuiet = async (): Promise<boolean> => {
+      while (!isDisposed) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 240));
+        if (isDisposed) return false;
+        const s = useExperienceStore.getState();
+        if (!s.introVisible && !s.isTransitioning && !s.isDraggingCan &&
+            !s.autoSpin && !s.afterHoursActive && document.visibilityState !== 'hidden' &&
+            !engineRef.current.isCartOpen && engineRef.current.physics.entryPhase === 'none') return true;
       }
-    }, 900);
+      return false;
+    };
+    // Warm the hero after first paint using parallel shader compilation where supported.
+    let warmupTimer = 0;
+    if (!perf.isSoftwareGl) {
+      warmupTimer = window.setTimeout(() => {
+        if (isDisposed || !engineRef.current.webglReady) return;
+        const s = useExperienceStore.getState();
+        if (s.introVisible && s.introPhase === 'closed') {
+          void renderer.compileAsync(scene, camera).catch(() => {});
+        }
+      }, 750);
+    }
+    void allLabelsReady.then(async () => {
+      if (isDisposed || !(await waitForQuiet())) return;
+      await bakeCanonicalCanThumbnails(perf.isSoftwareGl, waitForQuiet, (flavour, url) => {
+        if (isDisposed) return;
+        const s = useExperienceStore.getState();
+        s.setCanThumbnails({ ...s.canThumbnails, [flavour]: url });
+      });
+    }).catch(() => {});
 
     // Pointer & touch direct manipulation raycaster (layer 1 hit proxy)
     const raycaster = new THREE.Raycaster();
@@ -890,8 +912,9 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     const handleResize = (w: number, h: number) => {
       if (w <= 0 || h <= 0) return;
       applyResponsiveCamera(w, h);
+      const nextDpr = Math.min(renderDpr, resolutionFor(w, h));
+      if (Math.abs(nextDpr - renderDpr) > .001) { renderDpr = nextDpr; renderer.setPixelRatio(renderDpr); }
       renderer.setSize(w, h, false);
-      renderer.setPixelRatio(perf.maxDpr);
     };
 
     const onWindowResize = () => {
@@ -948,6 +971,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     let isTabHidden = document.visibilityState === 'hidden';
     let lastTimestamp = performance.now();
     let elapsedTime = 0;
+    let slowFrames = 0, fastFrames = 0, lastResolutionChange = 0;
     let lastFizzSyncAt = 0;
     let lastSyncedFizz = 0;
     let prevMotionX = 0;
@@ -1004,6 +1028,24 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       const shouldRender = !isTabHidden && eng.webglReady && (isHeroInView || eng.lidShowMode || !!eng.timeline || eng.physics.entryPhase !== 'none');
 
       if (shouldRender) {
+        // Adjust resolution at rest only, never during the physical drop or drag.
+        const state = useExperienceStore.getState();
+        const quiet = !state.introVisible && !state.isTransitioning && !state.isDraggingCan && !eng.autoSpin && !eng.afterHoursActive && eng.physics.entryPhase === 'none';
+        if (quiet && !perf.isSoftwareGl) {
+          slowFrames = physicsDt > .028 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+          fastFrames = physicsDt > 0 && physicsDt < .019 ? fastFrames + 1 : 0;
+          const cap = resolutionFor(viewW, viewH);
+          const floor = Math.min(cap, 0.7);
+          if (now - lastResolutionChange > 2500 && slowFrames >= 24 && renderDpr > floor + .04) {
+            renderDpr = Math.max(floor, renderDpr * .85);
+            renderer.setPixelRatio(renderDpr);
+            lastResolutionChange = now; slowFrames = 0; fastFrames = 0;
+          } else if (now - lastResolutionChange > 10000 && fastFrames >= 360 && renderDpr < cap - .05) {
+            renderDpr = Math.min(cap, renderDpr + .08);
+            renderer.setPixelRatio(renderDpr);
+            lastResolutionChange = now; slowFrames = 0; fastFrames = 0;
+          }
+        } else { slowFrames = 0; fastFrames = 0; }
         elapsedTime += dt;
 
         // V5 Single-Renderer Opener Branch: render overhead macro lid ONLY while opener covers stage
@@ -1207,7 +1249,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
             eng.waterLevel,
             nightMood,
           );
-          bubbles.update(elapsedTime, dt, perf.maxDpr, eng.waterLevel);
+          bubbles.update(elapsedTime, dt, renderDpr, eng.waterLevel);
           splash.update(dt, eng.waterLevel, onDropletLand);
           botanicals.update(
             elapsedTime,
@@ -1246,7 +1288,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
           renderer.render(scene, camera);
           const curtain = curtainRef.current;
-          if (!perf.isSoftwareGl && wipeCtx && !wipeCaptureFailed && curtain.active && now - lastWipeCapture > 120) {
+          if (perf.tier === 'HIGH' && renderDpr >= 0.85 && wipeCtx && !wipeCaptureFailed && curtain.active && now - lastWipeCapture > 180) {
             try {
               const width = Math.min(640, domElement.width);
               const height = Math.max(1, Math.round(width * domElement.height / Math.max(1, domElement.width)));
@@ -1261,7 +1303,13 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         }
       }
 
-      if (perf.isSoftwareGl) {
+      if (shouldRender && !firstFrameRendered) {
+        firstFrameRendered = true;
+        useExperienceStore.getState().setSceneReady(true);
+      }
+      if (!shouldRender) {
+        frameId = window.setTimeout(tick, 100);
+      } else if (perf.isSoftwareGl) {
         afterDraw(tick);
       } else {
         frameId = requestAnimationFrame(tick);
@@ -1285,7 +1333,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     return () => {
       isDisposed = true;
       engineRef.current.webglReady = false;
-      window.clearTimeout(readyFallbackTimer);
+      window.clearTimeout(warmupTimer);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       engineRef.current.timeline?.kill();
@@ -1319,6 +1367,14 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         mount.removeChild(domElement);
       }
     };
+    };
+    // Paint the opening HTML/CSS before constructing the 3D scene.
+    let cleanup: (() => void) | undefined;
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => { cleanup = initialize() || undefined; });
+    });
+    return () => { cancelAnimationFrame(firstFrame); cancelAnimationFrame(secondFrame); cleanup?.(); };
   }, [firePlungeImpact]);
 
   const displayedFlavour = useExperienceStore((s) => s.displayedFlavour);

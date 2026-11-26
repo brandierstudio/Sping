@@ -86,6 +86,11 @@
     </script>
   </head>
   <body>
+    <style>
+      html,body{margin:0;min-height:100%}
+      #root:empty{min-height:100vh;min-height:100dvh;display:grid;place-items:start center;background:conic-gradient(from 0deg,#80500c 0 25%,#194b3b 25% 50%,#30245e 50% 75%,#6f203c 75% 100%)}
+      #root:empty::before{content:"sprig.";font:900 clamp(26px,5vw,42px)/1 Georgia,serif;color:#fff;letter-spacing:-.055em;margin-top:max(28px,calc(env(safe-area-inset-top) + 18px))}
+    </style>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

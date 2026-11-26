@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { PRODUCT_MAP } from '../../data/products';
 import { useIntroController, type IntroStageBridge } from '../../hooks/useIntroController';
 import type { FlavourId } from '../../types';
+import { useExperienceStore } from '../../store/experienceStore';
 import './intro.css';
 
 export type { IntroStageBridge };
@@ -27,6 +28,7 @@ const INTRO_QUADRANTS: Array<{ id: FlavourId; label: string }> = [
  *  - Keyboard-focus-only "Skip intro" control + Escape shortcut
  */
 export const CanOpening: React.FC<CanOpeningProps> = ({ introBridgeRef, heroHeadingRef }) => {
+  const sceneReady = useExperienceStore((s) => s.isSceneReady);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const veilRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLSpanElement | null>(null);
@@ -59,7 +61,7 @@ export const CanOpening: React.FC<CanOpeningProps> = ({ introBridgeRef, heroHead
     introPhase === 'settling' ||
     introPhase === 'entered';
 
-  const isInteractive = introPhase === 'closed' || introPhase === 'pulling';
+  const isInteractive = sceneReady && (introPhase === 'closed' || introPhase === 'pulling');
 
   const tabStyle = tabBounds
     ? ({
@@ -75,6 +77,7 @@ export const CanOpening: React.FC<CanOpeningProps> = ({ introBridgeRef, heroHead
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
+      aria-busy={!sceneReady}
       aria-label="Choose a flavour quadrant and open the sprig. can to enter"
       className={`intro-overlay ${isPassingThrough ? 'is-passing-through' : ''}`}
     >

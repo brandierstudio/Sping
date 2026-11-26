@@ -27,6 +27,7 @@ export const KRAFT_TRAY_IMAGE_URL = kraftTrayUrl;
 
 const loadedImages = new Map<FlavourId, HTMLImageElement>();
 let preloadPromise: Promise<void> | null = null;
+const pendingImages = new Map<FlavourId, Promise<void>>();
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -44,12 +45,13 @@ export function getLoadedLabelArt(flavour: FlavourId): HTMLImageElement | null {
 
 export async function preloadFlavourLabelArt(flavour: FlavourId): Promise<void> {
   if (loadedImages.has(flavour)) return;
-  try {
-    const img = await loadImage(LABEL_ART_URLS[flavour]);
-    loadedImages.set(flavour, img);
-  } catch {
-    // Fallback procedural illustration remains available if image fails to decode
-  }
+  const pending = pendingImages.get(flavour);
+  if (pending) return pending;
+  const task = loadImage(LABEL_ART_URLS[flavour]).then((img) => { loadedImages.set(flavour, img); }).catch(() => {
+    // Fallback procedural illustration remains available if image fails to decode.
+  }).finally(() => { pendingImages.delete(flavour); });
+  pendingImages.set(flavour, task);
+  return task;
 }
 
 export function preloadAllLabelArt(): Promise<void> {

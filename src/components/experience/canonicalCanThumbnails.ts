@@ -65,9 +65,11 @@ function frameStudioCan(
  * (zero water meshes, closed lid, even chilled condensation across full height) onto
  * crisp transparent PNG data URLs. Disposed immediately after baking.
  */
-export function bakeCanonicalCanThumbnails(
+export async function bakeCanonicalCanThumbnails(
   isSoftwareGl: boolean,
-): Record<FlavourId, string | null> {
+  waitForQuiet: () => Promise<boolean>,
+  publish: (flavour: FlavourId, url: string) => void,
+): Promise<Record<FlavourId, string | null>> {
   const results: Record<FlavourId, string | null> = {
     rhubarb: null,
     passion: null,
@@ -132,9 +134,19 @@ export function bakeCanonicalCanThumbnails(
     frameStudioCan(camera, canRig.group, aspect, 1.18);
 
     for (const flavour of FLAVOUR_ORDER) {
+      if (!(await waitForQuiet())) break;
       canRig.setFlavour(flavour, maxAniso);
       renderer.render(scene, camera);
-      results[flavour] = renderer.domElement.toDataURL('image/png');
+      const blob = await new Promise<Blob | null>((resolve) => renderer!.domElement.toBlob(resolve, 'image/png'));
+      if (blob) {
+        const url = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        });
+        if (url) { results[flavour] = url; publish(flavour, url); }
+      }
     }
 
     canRig.dispose();

@@ -223,7 +223,7 @@ export function useIntroController({
 
     const updateTabProjection = () => {
       const bridge = introBridgeRef.current;
-      if (!bridge) return;
+      if (!bridge || !useExperienceStore.getState().isSceneReady) return;
       if (!bridge.isWebGLActive()) {
         finishIntro(true);
         return;
@@ -234,11 +234,15 @@ export function useIntroController({
       }
     };
 
+    const unsubscribeReady = useExperienceStore.subscribe((state, previous) => {
+      if (state.isSceneReady && !previous.isSceneReady) updateTabProjection();
+    });
     const raf1 = requestAnimationFrame(updateTabProjection);
     const t1 = window.setTimeout(updateTabProjection, 160);
     window.addEventListener('resize', updateTabProjection);
 
     return () => {
+      unsubscribeReady();
       cancelAnimationFrame(raf1);
       window.clearTimeout(t1);
       window.removeEventListener('resize', updateTabProjection);

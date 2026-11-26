@@ -254,8 +254,10 @@ export function createLiquidSystem(
     if (!useOpticalTargets || !reflectionTarget || !refractionTarget) return;
 
     frameCounter++;
-    // On MEDIUM tier during calm idle, update reflection every other frame to save GPU headroom
-    const skipReflectionThisFrame = tier === 'MEDIUM' && isIdle && frameCounter % 2 === 0;
+    // Waves still update each frame; expensive optical scene captures do not need to.
+    const cadence = isIdle ? (tier === 'HIGH' ? 3 : 4) : (tier === 'HIGH' ? 1 : 2);
+    if (frameCounter > 1 && frameCounter % cadence !== 0) return;
+    const skipReflectionThisFrame = false;
 
     // Save renderer state so try/finally always restores cleanly
     const prevTarget = renderer.getRenderTarget();
