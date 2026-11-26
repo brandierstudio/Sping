@@ -13,7 +13,7 @@ import { useExperienceStore } from '../../store/experienceStore';
 import type { FlavourId } from '../../types';
 import type { IntroStageBridge } from '../../hooks/useIntroController';
 import { INTRO_BOTANICAL_CUTOUT_URLS, preloadAllLabelArt, preloadFlavourLabelArt } from './assetRegistry';
-import { createCanLidRig, type CanLidRig } from './CanLidRig';
+import { CAN_BODY_RADIUS, CAN_LID_DECK_Y_OFFSET, createCanLidRig, type CanLidRig } from './CanLidRig';
 import { bakeCanonicalCanThumbnails } from './canonicalCanThumbnails';
 import { loadPackshots, savePackshot } from './packshotCache';
 import {
@@ -37,6 +37,42 @@ import { createUnderwaterBubbles, type UnderwaterBubblesSystem } from './Underwa
 import { WebGLFallback } from './WebGLFallback';
 
 const _contactPt = new THREE.Vector3();
+
+function createIntroEnvironmentFade(groups: THREE.Group[]) {
+  const uniform = { value: 1 };
+  const materials = new Map<THREE.Material, { opacity: number; transparent: boolean; depthWrite: boolean; shader: boolean }>();
+  for (const group of groups) group.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.material) return;
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (materials.has(mat)) continue;
+      const shader = mat instanceof THREE.ShaderMaterial && mat.fragmentShader.includes('gl_FragColor');
+      materials.set(mat, { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, shader });
+      if (shader && mat instanceof THREE.ShaderMaterial) {
+        mat.uniforms.uSprigEntryFade = uniform;
+        const end = mat.fragmentShader.lastIndexOf('}');
+        mat.fragmentShader = 'uniform float uSprigEntryFade;\n' + mat.fragmentShader.slice(0, end) +
+          '\n gl_FragColor.a *= uSprigEntryFade;\n' + mat.fragmentShader.slice(end);
+        mat.needsUpdate = true;
+      }
+    }
+  });
+  let previous = -1;
+  return (value: number) => {
+    const alpha = THREE.MathUtils.clamp(value, 0, 1);
+    if (Math.abs(previous - alpha) < 0.0001) return;
+    previous = alpha;
+    uniform.value = alpha;
+    for (const group of groups) group.visible = alpha > 0.001;
+    for (const [mat, original] of materials) {
+      if (original.shader) continue;
+      mat.opacity = original.opacity * alpha;
+      const transparent = original.transparent || alpha < 0.9999;
+      if (mat.transparent !== transparent) { mat.transparent = transparent; mat.needsUpdate = true; }
+      mat.depthWrite = original.depthWrite && alpha >= 0.9999;
+    }
+  };
+}
 
 function shortestAngleTo(current: number, target: number): number {
   const twoPi = Math.PI * 2;
@@ -96,6 +132,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     plungeArmed: boolean;
     prevBottomDelta: number;
     lidShowMode: boolean;
+    introRevealProgress: number;
+    heroCamera: THREE.PerspectiveCamera | null;
     entryCallbacks: { onImpact: () => void; onSettled: () => void } | null;
     viewW: number;
     viewH: number;
@@ -125,6 +163,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     plungeArmed: false,
     prevBottomDelta: 2.0,
     lidShowMode: useExperienceStore.getState().introVisible,
+    introRevealProgress: useExperienceStore.getState().introVisible ? 0 : 1,
+    heroCamera: null,
     entryCallbacks: null,
     viewW: typeof window !== 'undefined' ? window.innerWidth : 1280,
     viewH: typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -207,9 +247,10 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         engineRef.current.lidRig?.setAngles(ringAngleRad, flapAngleRad);
       },
       setCameraReveal: (progress) => {
+        engineRef.current.introRevealProgress = progress;
         engineRef.current.lidRig?.setCameraReveal(progress);
         if (introBackdropRef.current) {
-          introBackdropRef.current.style.opacity = String(Math.max(0, 1 - progress * 1.12));
+          introBackdropRef.current.style.opacity = String(1 - THREE.MathUtils.smoothstep(progress, 0, 1));
         }
       },
       emitCrackFizz: () => {
@@ -219,6 +260,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       },
       selectIntroFlavour: (flavour) => {
         const eng = engineRef.current;
+        eng.canRig?.setFlavour(flavour, eng.maxAnisotropy);
         eng.lidRig?.setFlavour(flavour, eng.maxAnisotropy);
         eng.lidRig?.setSelectedQuadrant(flavour);
       },
@@ -243,10 +285,9 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       },
       prepareHeroAboveWater: () => {
         const eng = engineRef.current;
-        // Preserve opened lid state on the hero entry can & position ABOVE water BEFORE reveal frame
-        eng.canRig?.setLidOpened(true);
+        // Physics is poised; the visible shared can stays on its continuous camera path.
         prepareEntryAboveWater(eng.physics);
-        syncCanTransformFromPhysics();
+        if (!eng.lidShowMode) syncCanTransformFromPhysics();
       },
       showHeroStage: () => {
         const eng = engineRef.current;
@@ -255,6 +296,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       },
       startHeroEntryDrop: (callbacks) => {
         const eng = engineRef.current;
+        eng.introRevealProgress = 1;
+        eng.lidRig?.setCameraReveal(1);
         eng.lidShowMode = false;
         setShowingLidCanvas(false);
 
@@ -285,6 +328,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       },
       cancelIntroAndRestoreIdle: () => {
         const eng = engineRef.current;
+        eng.introRevealProgress = 1;
+        eng.lidRig?.setCameraReveal(1);
         eng.entryCallbacks = null;
         eng.lidShowMode = false;
         setShowingLidCanvas(false);
@@ -309,6 +354,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         eng.plungeArmed = false;
         eng.lidRig?.setFlavour(eng.currentRenderedFlavour, eng.maxAnisotropy);
         eng.lidRig?.reset();
+        eng.introRevealProgress = 0;
         eng.lidShowMode = true;
         setShowingLidCanvas(true);
         if (introBackdropRef.current) {
@@ -320,7 +366,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       getTabScreenBounds: () => {
         const eng = engineRef.current;
         if (!eng.lidRig || !eng.webglReady) return null;
-        return eng.lidRig.projectTabBounds(eng.viewW, eng.viewH);
+        return eng.lidRig.projectTabBounds(eng.viewW, eng.viewH, eng.heroCamera ?? undefined);
       },
       isWebGLActive: () => engineRef.current.webglReady,
     };
@@ -598,7 +644,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     engineRef.current.viewW = viewW;
     engineRef.current.viewH = viewH;
 
-    const camera = new THREE.PerspectiveCamera(32, viewW / Math.max(viewH, 1), 0.1, 45);
+    const camera = new THREE.PerspectiveCamera(32, viewW / Math.max(viewH, 1), 0.1, 60);
+    engineRef.current.heroCamera = camera;
 
     const getCameraFraming = (w: number, h: number) => {
       const aspect = w / Math.max(h, 1);
@@ -640,7 +687,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     };
     applyResponsiveCamera(viewW, viewH);
 
-    const initialFlavour = useExperienceStore.getState().activeFlavour;
+    const initialState = useExperienceStore.getState();
+    const initialFlavour = initialState.introVisible ? initialState.introSelectedFlavour : initialState.activeFlavour;
     engineRef.current.currentRenderedFlavour = initialFlavour;
 
     const lighting = createSceneLighting(scene, renderer, initialFlavour, perf.isSoftwareGl);
@@ -666,6 +714,10 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     scene.add(splash.group);
     scene.add(botanicals.group);
     scene.add(iceCubes.group);
+    lidRig.bindSharedCan(canRig.spinGroup, canRig.lidAssembly);
+    if (!initialState.introVisible) lidRig.setCameraReveal(1);
+    const stageFade = createIntroEnvironmentFade([liquid.group, bubbles.group, splash.group, botanicals.group, iceCubes.group]);
+    stageFade(initialState.introVisible ? 0 : 1);
 
     engineRef.current.lighting = lighting;
     engineRef.current.lidRig = lidRig;
@@ -697,6 +749,35 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     let firstFrameRendered = false;
     let heroFrameCount = 0;
     let wasLidFrame = engineRef.current.lidShowMode;
+    const introTarget = new THREE.Vector3();
+    const introOffset = new THREE.Vector3();
+    const applyContinuousCamera = (progress: number) => {
+      const p = engineRef.current.physics;
+      const t = THREE.MathUtils.smoothstep(progress, 0, 1);
+      const framing = getCameraFraming(viewW, viewH);
+      const targetPx = Math.min(viewW * 0.62, viewH * 0.52, 460);
+      const fraction = Math.max(0.18, targetPx / Math.max(viewH, 1));
+      const overheadDist = (CAN_BODY_RADIUS * 2.01 / fraction) / (2 * Math.tan(THREE.MathUtils.degToRad(8)));
+      const endY = framing.posY - framing.lookY;
+      const endDist = Math.hypot(endY, framing.posZ);
+      const angle = THREE.MathUtils.lerp(0, Math.atan2(framing.posZ, endY), t);
+      const dist = THREE.MathUtils.lerp(overheadDist, endDist, t);
+      introTarget.set(0, THREE.MathUtils.lerp(p.posY + CAN_LID_DECK_Y_OFFSET, framing.lookY, t), 0);
+      introOffset.set(0, Math.cos(angle) * dist, Math.sin(angle) * dist);
+      camera.position.copy(introTarget).add(introOffset);
+      // This up-vector follows the same orbit; no pole flip and no quaternion cut.
+      camera.up.set(0, Math.sin(angle), -Math.cos(angle));
+      camera.lookAt(introTarget);
+      if (progress >= 0.9999) { camera.up.set(0, 1, 0); camera.lookAt(introTarget); }
+      camera.fov = THREE.MathUtils.lerp(16, 32, t);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      if (scene.fog instanceof THREE.Fog) {
+        scene.fog.near = THREE.MathUtils.lerp(100, 9.5, t);
+        scene.fog.far = THREE.MathUtils.lerp(120, 24, t);
+      }
+    };
+    if (initialState.introVisible) applyContinuousCamera(0);
     // Images and studio packshots are progressive enhancements, not entry gates.
     const refreshCurrentArt = async () => {
       // Rebuilding a 2048px canvas texture and uploading mipmaps during the
@@ -712,7 +793,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       }
       if (isDisposed) return;
       invalidateLabelTextureCache();
-      const current = engineRef.current.currentRenderedFlavour;
+      const state = useExperienceStore.getState();
+      const current = state.introVisible ? state.introSelectedFlavour : engineRef.current.currentRenderedFlavour;
       canRig.setFlavour(current, maxAnisotropy);
       lidRig.setFlavour(current, maxAnisotropy);
     };
@@ -1079,10 +1161,25 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
           wasLidFrame = true;
           heroFrameCount = 0;
           const isLidIdle = useExperienceStore.getState().introPhase === 'closed';
+          const p = eng.physics;
+          const reveal = eng.introRevealProgress;
+          const tilt = THREE.MathUtils.smoothstep(reveal, 0.08, 0.92);
+          canRig.group.position.set(p.posX, p.posY, p.posZ);
+          canRig.group.rotation.set(p.rotX * tilt, p.rotY * tilt, p.rotZ * tilt);
+          canRig.danceOffsetGroup.position.set(0, 0, 0);
+          canRig.danceOffsetGroup.rotation.set(0, 0, 0);
+          canRig.spinGroup.rotation.y = 0;
+          spinAngle = 0; danceX = 0; danceY = 0; danceRotX = 0; danceRotZ = 0;
           eng.lidRig.update(dt, elapsedTime, eng.reducedMotion, isLidIdle);
-          renderer.render(eng.lidRig.scene, eng.lidRig.camera);
+          applyContinuousCamera(reveal);
+          stageFade(THREE.MathUtils.smoothstep(reveal, 0.18, 0.95));
+          // Animate the actual selected liquid beneath the same can as the camera pulls back.
+          lighting.update(dt, 0, 0, eng.reducedMotion);
+          liquid.update(elapsedTime, dt, p.posX, p.posZ, 0, eng.waterLevel, 0);
+          renderer.render(scene, camera);
         } else {
           const enteringHero = wasLidFrame;
+          if (enteringHero) { applyContinuousCamera(1); stageFade(1); }
           wasLidFrame = false;
           heroFrameCount++;
           const phys = eng.physics;
@@ -1455,7 +1552,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         <div
           ref={canvasMountRef}
           className={`${
-            showingLidCanvas ? 'fixed inset-0 z-55 pointer-events-none' : 'absolute inset-0 z-10'
+            showingLidCanvas ? 'absolute inset-0 z-55 pointer-events-none' : 'absolute inset-0 z-10'
           } h-full w-full ${isDraggingCan ? 'cursor-grabbing' : 'cursor-grab'}`}
           aria-label={`Interactive 3D ${product.name} soda can floating in sparkling liquid. Drag to rotate and tilt.`}
           role="application"

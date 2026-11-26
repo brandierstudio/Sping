@@ -343,7 +343,7 @@ export function useIntroController({
     const a = animRef.current;
     setIntroPhase('opening');
 
-    const tl = gsap.timeline();
+    const tl = gsap.timeline({ paused: true });
     timelineRef.current = tl;
 
     // 0.00 - 0.20s: Pull ring lifts around actual rivet stud (~68°), opposite nose presses scored panel
@@ -400,7 +400,7 @@ export function useIntroController({
       0.45,
     );
 
-    // 0.50 - 0.92s: Matched quaternion pullback/tilt + soft optical mist dissolve reveals hero stage
+    // 0.50 - 0.92s: continuous camera orbit reveals the full selected can and its liquid environment
     tl.to(
       a,
       {
@@ -416,37 +416,8 @@ export function useIntroController({
       0.5,
     );
 
-    tl.to(
-      a,
-      {
-        veilOpacity: 0.94,
-        duration: 0.24,
-        ease: 'power2.in',
-        onUpdate: syncImperativeVisuals,
-      },
-      0.62,
-    );
-
-    // 0.86s: Switch renderer cleanly to hero environment (chosen opened can poised ABOVE water)
-    tl.call(
-      () => {
-        introBridgeRef.current?.showHeroStage();
-      },
-      undefined,
-      0.86,
-    );
-
-    // 0.87 - 1.07s: Mist dissolves swiftly so visitor watches the chosen can drop downward once
-    tl.to(
-      a,
-      {
-        veilOpacity: 0,
-        duration: 0.2,
-        ease: 'power2.out',
-        onUpdate: syncImperativeVisuals,
-      },
-      0.87,
-    );
+    // No screen-cover, scene switch or cross-fade of the product.
+    // Camera, opened tab and same selected can remain visible throughout the orbit.
 
     // 0.95s: Release physical gravity downward drop; water splash syncs to actual rim-water impact
     tl.call(
@@ -470,6 +441,7 @@ export function useIntroController({
       undefined,
       0.95,
     );
+    tl.play(0);
   }, [clearWatchdog, finishIntro, introBridgeRef, reducedMotion, setIntroPhase, setUiVisible, syncImperativeVisuals]);
 
   const handlePointerDown = useCallback(

@@ -6,8 +6,8 @@
    - Interactive 2x2 flavour quadrant buttons behind central lid guard & pull tab
    ========================================================================= */
 
-.intro-backdrop {
-  position: fixed;
+ .intro-backdrop {
+  position: absolute;
   inset: 0;
   z-index: 52;
   overflow: hidden;

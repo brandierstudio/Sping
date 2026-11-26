@@ -42,7 +42,8 @@ export interface CanLidRig {
   emitShortFizz: (accentHex: string) => void;
   update: (dt: number, elapsed: number, reducedMotion: boolean, isIdle: boolean) => void;
   resize: (width: number, height: number) => void;
-  projectTabBounds: (width: number, height: number) => TabScreenBounds;
+  projectTabBounds: (width: number, height: number, sharedCamera?: THREE.PerspectiveCamera) => TabScreenBounds;
+  bindSharedCan: (spinGroup: THREE.Group, sharedAssembly: CanLidAssembly) => void;
   reset: () => void;
   dispose: () => void;
 }
@@ -772,6 +773,7 @@ export function createCanLidRig(
     radialSegments: isSoftwareGl ? 64 : 96,
   });
   rootGroup.add(assembly.group);
+  let activeAssembly = assembly;
 
   // 2. Tapered outer shoulder/collar painted with the 4 rich dark-studio flavour sectors:
   //    Top-Left (-X,-Z): Rhubarb | Top-Right (+X,-Z): Passion
@@ -1080,22 +1082,45 @@ export function createCanLidRig(
     updateCollarColors(flavour);
   };
 
+  const bindSharedCan = (spinGroup: THREE.Group, sharedAssembly: CanLidAssembly) => {
+    // Keep only the intro-specific collar, moisture and fizz as accessories.
+    // All visible product geometry and the actual hinged tab belong to the hero can.
+    activeAssembly = sharedAssembly;
+    assembly.group.visible = false;
+    bodyMesh.visible = false;
+    flavorLipMesh.visible = false;
+    shoulderMesh.scale.set(1.035, 1, 1.035);
+    shoulderMat.transparent = true;
+    shoulderMat.depthWrite = false;
+    rootGroup.position.set(0, CAN_LID_DECK_Y_OFFSET, 0);
+    spinGroup.add(rootGroup);
+  };
+
   const setAngles = (ringAngleRad: number, flapAngleRad: number) => {
     activeRingRad = ringAngleRad;
     activeFlapRad = flapAngleRad;
-    assembly.setAngles(ringAngleRad, flapAngleRad);
+    activeAssembly.setAngles(ringAngleRad, flapAngleRad);
   };
 
   const setPullProgress = (progress: number) => {
     const p = THREE.MathUtils.clamp(progress, 0, 1);
     activeRingRad = THREE.MathUtils.degToRad(68) * p;
     activeFlapRad = p > 0.66 ? THREE.MathUtils.degToRad(34) * ((p - 0.66) / 0.34) : 0;
-    assembly.setAngles(activeRingRad, activeFlapRad);
+    activeAssembly.setAngles(activeRingRad, activeFlapRad);
   };
 
   const setCameraReveal = (progress: number) => {
     revealProgress = THREE.MathUtils.clamp(progress, 0, 1);
     shadowMat.opacity = 0.88 * (1 - revealProgress);
+    if (activeAssembly !== assembly) {
+      const fade = 1 - THREE.MathUtils.smoothstep(revealProgress, 0.05, 0.80);
+      shoulderMat.opacity = fade;
+      shoulderMesh.visible = fade > 0.001;
+      shadowMesh.visible = fade > 0.001;
+      beadMat.opacity = 0.48 * fade;
+      beads.visible = fade > 0.001;
+      rootGroup.visible = revealProgress < 1;
+    }
     updateCameraFraming();
   };
 
@@ -1128,10 +1153,10 @@ export function createCanLidRig(
     if (isIdle && !reducedMotion && activeRingRad < 0.001 && activeFlapRad < 0.001) {
       const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.45 - Math.PI * 0.5), 3);
       idleHintAngle = THREE.MathUtils.degToRad(1.9) * wave;
-      assembly.setAngles(idleHintAngle, 0);
+      activeAssembly.setAngles(idleHintAngle, 0);
     } else if (idleHintAngle > 0.0001 && activeRingRad < 0.001) {
       idleHintAngle = 0;
-      assembly.setAngles(0, activeFlapRad);
+      activeAssembly.setAngles(0, activeFlapRad);
     }
 
     let anyFizz = false;
@@ -1177,9 +1202,9 @@ export function createCanLidRig(
    * Projects actual world-space bounding box of the pull-tab finger handle to screen CSS px
    * so the native interactive `<button className="intro-pull">` aligns precisely after resize.
    */
-  const projectTabBounds = (width: number, height: number): TabScreenBounds => {
+  const projectTabBounds = (width: number, height: number, sharedCamera = camera): TabScreenBounds => {
     rootGroup.updateWorldMatrix(true, true);
-    camera.updateMatrixWorld();
+    sharedCamera.updateMatrixWorld();
 
     const corners: Array<[number, number, number]> = [
       [-0.125, 0.018, -0.02],
@@ -1196,7 +1221,7 @@ export function createCanLidRig(
     for (let i = 0; i < corners.length; i++) {
       const [cx, cy, cz] = corners[i];
       _worldTmp.set(cx, cy, cz).applyMatrix4(rootGroup.matrixWorld);
-      _projTmp.copy(_worldTmp).project(camera);
+      _projTmp.copy(_worldTmp).project(sharedCamera);
       const sx = (_projTmp.x * 0.5 + 0.5) * width;
       const sy = (-_projTmp.y * 0.5 + 0.5) * height;
       if (sx < minX) minX = sx;
@@ -1205,8 +1230,8 @@ export function createCanLidRig(
       if (sy > maxY) maxY = sy;
     }
 
-    assembly.handleMarker.getWorldPosition(_projMin);
-    _projMax.copy(_projMin).project(camera);
+    activeAssembly.handleMarker.getWorldPosition(_projMin);
+    _projMax.copy(_projMin).project(sharedCamera);
     const centerX = (_projMax.x * 0.5 + 0.5) * width;
     const centerY = (-_projMax.y * 0.5 + 0.5) * height;
 
@@ -1226,7 +1251,8 @@ export function createCanLidRig(
     activeFlapRad = 0;
     idleHintAngle = 0;
     revealProgress = 0;
-    assembly.setAngles(0, 0);
+    activeAssembly.setAngles(0, 0);
+    setCameraReveal(0);
     shadowMat.opacity = 0.88;
     rootGroup.rotation.set(0, 0, 0);
     updateCameraFraming();
@@ -1270,6 +1296,7 @@ export function createCanLidRig(
     update,
     resize,
     projectTabBounds,
+    bindSharedCan,
     reset,
     dispose,
   };

@@ -43,6 +43,7 @@ export interface SodaCanRig {
   spinGroup: THREE.Group;
   hitMesh: THREE.Mesh;
   labelMaterial: THREE.MeshPhysicalMaterial;
+  lidAssembly: ReturnType<typeof createCanLidAssembly>;
   bodyRadius: number;
   halfHeight: number;
   setFlavour: (flavour: FlavourId, maxAnisotropy?: number) => void;
@@ -642,6 +643,7 @@ export function createSodaCan(
     spinGroup,
     hitMesh,
     labelMaterial,
+    lidAssembly,
     bodyRadius,
     halfHeight,
     setFlavour,
