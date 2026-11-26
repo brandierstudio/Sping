@@ -130,8 +130,8 @@ export function createLiquidSystem(
       uReflectMatrix: { value: reflectMatrix },
       uReflectionMap: { value: reflectionTarget ? reflectionTarget.texture : null },
       uRefractionMap: { value: refractionTarget ? refractionTarget.texture : null },
-      uHasReflection: { value: useOpticalTargets ? 1.0 : 0.0 },
-      uHasRefraction: { value: useOpticalTargets ? 1.0 : 0.0 },
+      uHasReflection: { value: 0.0 },
+      uHasRefraction: { value: 0.0 },
       uFrontZ: { value: frontZ },
       uNightMood: { value: 0.0 },
       uOpacity: { value: 0.82 },
@@ -166,7 +166,7 @@ export function createLiquidSystem(
       uHighlightColor: { value: currentHighlight },
       uOpacity: { value: 0.84 },
       uRefractionMap: { value: refractionTarget ? refractionTarget.texture : null },
-      uHasRefraction: { value: useOpticalTargets ? 1.0 : 0.0 },
+      uHasRefraction: { value: 0.0 },
       uNightMood: { value: 0.0 },
     },
     vertexShader: volumeVertexShader,
@@ -307,7 +307,10 @@ export function createLiquidSystem(
         renderer.setClearColor(0x000000, 0);
         renderer.clear(true, true, false);
         renderer.render(scene, _reflectCam);
+        material.uniforms.uHasReflection.value = 1.0;
       }
+      material.uniforms.uHasRefraction.value = 1.0;
+      volumeMaterial.uniforms.uHasRefraction.value = 1.0;
     } finally {
       group.visible = prevGroupVis;
       for (let i = 0; i < hideDuringCapture.length; i++) {

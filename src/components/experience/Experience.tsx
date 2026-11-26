@@ -695,6 +695,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
     let isDisposed = false;
     let firstFrameRendered = false;
+    let heroFrameCount = 0;
+    let wasLidFrame = engineRef.current.lidShowMode;
     // Images and studio packshots are progressive enhancements, not entry gates.
     const refreshCurrentArt = () => {
       if (isDisposed) return;
@@ -721,14 +723,16 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     };
     // Warm the hero after first paint using parallel shader compilation where supported.
     let warmupTimer = 0;
+    let heroWarmupStarted = false;
+    const warmHero = () => {
+      if (isDisposed || heroWarmupStarted || !engineRef.current.webglReady || perf.isSoftwareGl) return;
+      const s = useExperienceStore.getState();
+      if (!s.introVisible || s.introPhase !== 'closed') return;
+      heroWarmupStarted = true;
+      void renderer.compileAsync(scene, camera).catch(() => {});
+    };
     if (!perf.isSoftwareGl) {
-      warmupTimer = window.setTimeout(() => {
-        if (isDisposed || !engineRef.current.webglReady) return;
-        const s = useExperienceStore.getState();
-        if (s.introVisible && s.introPhase === 'closed') {
-          void renderer.compileAsync(scene, camera).catch(() => {});
-        }
-      }, 750);
+      warmupTimer = window.setTimeout(warmHero, 100);
     }
     const publishPackshot = (flavour: FlavourId, url: string) => {
       if (isDisposed) { if (url.startsWith('blob:')) URL.revokeObjectURL(url); return; }
@@ -921,6 +925,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
     const handleResize = (w: number, h: number) => {
       if (w <= 0 || h <= 0) return;
+      if (Math.abs(w - viewW) < 1 && Math.abs(h - viewH) < 1) return;
       applyResponsiveCamera(w, h);
       const nextDpr = Math.min(renderDpr, resolutionFor(w, h));
       if (Math.abs(nextDpr - renderDpr) > .001) { renderDpr = nextDpr; renderer.setPixelRatio(renderDpr); }
@@ -1060,10 +1065,15 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
 
         // V5 Single-Renderer Opener Branch: render overhead macro lid ONLY while opener covers stage
         if (eng.lidShowMode && eng.lidRig) {
+          wasLidFrame = true;
+          heroFrameCount = 0;
           const isLidIdle = useExperienceStore.getState().introPhase === 'closed';
           eng.lidRig.update(dt, elapsedTime, eng.reducedMotion, isLidIdle);
           renderer.render(eng.lidRig.scene, eng.lidRig.camera);
         } else {
+          const enteringHero = wasLidFrame;
+          wasLidFrame = false;
+          heroFrameCount++;
           const phys = eng.physics;
 
           const { waterDisturbance, shakeEnergy, entrySettledJustNow } = stepCanPhysics(
@@ -1278,7 +1288,9 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
             phys.posZ,
           );
 
-          if (!eng.isCartOpen) {
+          // Draw the first visible hero frame before expensive reflection/refraction captures.
+          // During entry, keep capture cadence low; water motion still updates every frame.
+          if (!eng.isCartOpen && !enteringHero && heroFrameCount > 1) {
             const isIdle =
               !phys.isDragging &&
               !phys.transitionActive &&
@@ -1292,7 +1304,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
               camera,
               eng.waterLevel,
               hideDuringOpticalCapture,
-              isIdle,
+              isIdle || phys.entryPhase === 'falling' || phys.entryPhase === 'settling',
             );
           }
 

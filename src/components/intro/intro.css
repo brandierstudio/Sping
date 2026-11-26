@@ -363,6 +363,7 @@
   z-index: 7;
   pointer-events: none;
   opacity: 0;
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
