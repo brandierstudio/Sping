@@ -271,7 +271,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         eng.canRig?.setFlavour(flavour, eng.maxAnisotropy);
         eng.lidRig?.setFlavour(flavour, eng.maxAnisotropy);
         eng.lidRig?.setSelectedQuadrant(flavour);
-        eng.liquid?.setTargetFlavour(flavour);
+        eng.liquid?.setTargetFlavour(flavour, true);
         eng.splash?.setFlavour(flavour);
         eng.bubbles?.setTargetFlavour(flavour);
         eng.botanicals?.setFlavour(flavour);
@@ -298,6 +298,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         const eng = engineRef.current;
         eng.introRevealProgress = 1;
         eng.lidRig?.setCameraReveal(1);
+        eng.liquid?.invalidateOptics();
         eng.lidShowMode = false;
         setShowingLidCanvas(false);
 
@@ -355,6 +356,8 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
         eng.lidRig?.setFlavour(eng.currentRenderedFlavour, eng.maxAnisotropy);
         eng.lidRig?.reset();
         eng.introRevealProgress = 0;
+        eng.liquid?.invalidateOptics();
+        curtainRef.current.sceneFrame = undefined;
         eng.lidShowMode = true;
         setShowingLidCanvas(true);
         if (introBackdropRef.current) {
@@ -1020,6 +1023,7 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
       if (w <= 0 || h <= 0) return;
       if (Math.abs(w - viewW) < 1 && Math.abs(h - viewH) < 1) return;
       applyResponsiveCamera(w, h);
+      liquid.invalidateOptics();
       const nextDpr = Math.min(renderDpr, resolutionFor(w, h));
       if (Math.abs(nextDpr - renderDpr) > .001) { renderDpr = nextDpr; renderer.setPixelRatio(renderDpr); }
       renderer.setSize(w, h, false);
@@ -1396,9 +1400,13 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
             phys.posZ,
           );
 
-          // Draw the first visible hero frame before expensive reflection/refraction captures.
-          // During entry, keep capture cadence low; water motion still updates every frame.
-          if (!eng.isCartOpen && !enteringHero && heroFrameCount > 1) {
+          // The previous flavour's screen-space image must never survive the orbit.
+          // While the can is falling above the liquid, use the transparent water
+          // fallback. Once its rim touches water, capture the same current frame.
+          const entryMoving = phys.entryPhase !== 'none';
+          canRig.getLowestRimWorldPoint(_contactPt);
+          const aboveWaterDuringEntry = entryMoving && _contactPt.y > eng.waterLevel + 0.035;
+          if (!eng.isCartOpen && !enteringHero && heroFrameCount > 1 && !aboveWaterDuringEntry) {
             const isIdle =
               !phys.isDragging &&
               !phys.transitionActive &&
@@ -1412,8 +1420,11 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
               camera,
               eng.waterLevel,
               hideDuringOpticalCapture,
-              isIdle || phys.entryPhase === 'falling' || phys.entryPhase === 'settling',
+              isIdle,
+              !entryMoving && !phys.transitionActive,
             );
+          } else {
+            liquid.invalidateOptics();
           }
 
           renderer.render(scene, camera);

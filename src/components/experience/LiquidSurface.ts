@@ -16,7 +16,8 @@ export interface LiquidSystem {
   volumeMesh: THREE.Mesh;
   material: THREE.ShaderMaterial;
   volumeMaterial: THREE.ShaderMaterial;
-  setTargetFlavour: (flavour: FlavourId) => void;
+  setTargetFlavour: (flavour: FlavourId, immediate?: boolean) => void;
+  invalidateOptics: () => void;
   triggerImpact: (x: number, z: number, strength?: number) => void;
   getWaveHeightAt: (x: number, z: number, time: number) => number;
   renderOpticalPasses: (
@@ -26,6 +27,7 @@ export interface LiquidSystem {
     waterLevel: number,
     hideDuringCapture: THREE.Object3D[],
     isIdle: boolean,
+    allowReflection?: boolean,
   ) => void;
   update: (
     time: number,
@@ -41,6 +43,7 @@ export interface LiquidSystem {
 
 const _reflectCam = new THREE.PerspectiveCamera();
 const _clipPlaneAbove = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _clipPlaneBelow = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 const _savedClearColor = new THREE.Color();
 
 export function createLiquidSystem(
@@ -206,7 +209,18 @@ export function createLiquidSystem(
   shadowPlane.renderOrder = 1;
   group.add(shadowPlane);
 
-  const setTargetFlavour = (flavour: FlavourId) => {
+  let frameCounter = 0;
+  const invalidateOptics = () => {
+    material.uniforms.uHasReflection.value = 0.0;
+    material.uniforms.uHasRefraction.value = 0.0;
+    volumeMaterial.uniforms.uHasRefraction.value = 0.0;
+    frameCounter = 0;
+  };
+
+  const setTargetFlavour = (flavour: FlavourId, immediate = false) => {
+    // Render targets are screen-space captures, not persistent product artwork.
+    // Never sample the previous flavour or previous camera after an atomic commit.
+    invalidateOptics();
     const p = PRODUCT_MAP[flavour];
     targetLiquid.set(p.liquid);
     targetDeep.set(p.liquidDeep);
@@ -216,6 +230,15 @@ export function createLiquidSystem(
     targetLiquidNight.set(p.liquid).multiplyScalar(0.68);
     targetDeepNight.set(p.liquidDeep).multiplyScalar(0.55);
     targetHighlightNight.set(p.night.rimColor).lerp(new THREE.Color(p.liquidHighlight), 0.45);
+    if (immediate) {
+      currentLiquid.copy(targetLiquid);
+      currentDeep.copy(targetDeep);
+      currentHighlight.copy(targetHighlight);
+      currentBg.copy(targetBgDay);
+      for (const impact of impacts) impact.set(0, 0, 10, 0);
+      material.uniforms.uCanVelocity.value = 0;
+      volumeMaterial.uniforms.uCanVelocity.value = 0;
+    }
   };
 
   const triggerImpact = (x: number, z: number, strength = 1.0) => {
@@ -241,8 +264,6 @@ export function createLiquidSystem(
     return w1 + w2 + w3 + ripple;
   };
 
-  let frameCounter = 0;
-
   const renderOpticalPasses = (
     renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
@@ -250,14 +271,23 @@ export function createLiquidSystem(
     waterLevel: number,
     hideDuringCapture: THREE.Object3D[],
     isIdle: boolean,
+    allowReflection = true,
   ) => {
     if (!useOpticalTargets || !reflectionTarget || !refractionTarget) return;
 
     frameCounter++;
-    // Waves still update each frame; expensive optical scene captures do not need to.
-    const cadence = isIdle ? (tier === 'HIGH' ? 3 : 4) : (tier === 'HIGH' ? 1 : 2);
-    if (frameCounter > 1 && frameCounter % cadence !== 0) return;
-    const skipReflectionThisFrame = false;
+    // Idle captures can be reused; moving cans need a current screen-space image.
+    // During the opening fall omit the costly mirrored pass, not the live refraction.
+    const cadence = isIdle ? (tier === 'HIGH' ? 3 : 4) : 1;
+    const needsFresh = material.uniforms.uHasRefraction.value < 0.5 ||
+      (allowReflection && material.uniforms.uHasReflection.value < 0.5);
+    if (!allowReflection) material.uniforms.uHasReflection.value = 0;
+    if (!needsFresh && frameCounter > 1 && frameCounter % cadence !== 0) return;
+    // Flags become valid only after successful new captures, never before.
+    material.uniforms.uHasRefraction.value = 0;
+    volumeMaterial.uniforms.uHasRefraction.value = 0;
+    material.uniforms.uHasReflection.value = 0;
+    const skipReflectionThisFrame = !allowReflection;
 
     // Save renderer state so try/finally always restores cleanly
     const prevTarget = renderer.getRenderTarget();
@@ -276,8 +306,12 @@ export function createLiquidSystem(
       for (const obj of hideDuringCapture) obj.visible = false;
       renderer.shadowMap.autoUpdate = false;
 
-      // 1. Refraction / Submerged Scene Pass (captured from main camera without water meshes)
-      renderer.clippingPlanes = [];
+      // 1. Only geometry physically BELOW the current waterline may contribute
+      // to the submerged image. Above-water cans cannot become underwater ghosts.
+      _clipPlaneBelow.set(new THREE.Vector3(0, -1, 0), waterLevel + 0.005);
+      renderer.localClippingEnabled = true;
+      renderer.clippingPlanes = [_clipPlaneBelow];
+      camera.updateMatrixWorld(true);
       renderer.setRenderTarget(refractionTarget);
       renderer.setClearColor(0x000000, 0);
       renderer.clear(true, true, false);
@@ -395,6 +429,7 @@ export function createLiquidSystem(
     material,
     volumeMaterial,
     setTargetFlavour,
+    invalidateOptics,
     triggerImpact,
     getWaveHeightAt,
     renderOpticalPasses,
