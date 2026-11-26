@@ -30,7 +30,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
   const isEmpty = items.length === 0;
 
   const handleCheckout = async () => {
-    if (isEmpty || isSubmitting) return;
+    if (isEmpty || useCartStore.getState().isSubmittingCheckout) return;
 
     setIsSubmitting(true);
     setCheckoutError(null);
@@ -48,10 +48,13 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
       previewPool.push(items[0].flavours[0]);
     }
 
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch('/api/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           items: items.map((item) => ({
             id: item.id,
@@ -62,10 +65,33 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
         }),
       });
 
+      if (!(response.headers.get('content-type') || '').includes('application/json')) {
+        setCheckoutError('Checkout service is unavailable. Please try again. Your cart is safe.');
+        return;
+      }
       const data = await response.json();
       if (!response.ok) {
         setCheckoutError(data?.error || 'Unable to validate demo checkout.');
         setIsSubmitting(false);
+        return;
+      }
+
+      if (data?.demo !== true || typeof data.orderRef !== 'string' ||
+          typeof data.createdAt !== 'string' || typeof data.notice !== 'string' ||
+          data.currency !== 'EUR' ||
+          !['totalPacks', 'totalCans', 'subtotalCents', 'depositCents', 'deliveryCents', 'totalCents'].every(
+            (key) => Number.isSafeInteger(data[key]) && data[key] >= 0,
+          ) ||
+          data.totalPacks !== totals.totalPacks || data.totalCans !== totals.totalCans ||
+          data.subtotalCents !== totals.subtotalCents || data.depositCents !== totals.depositCents ||
+          data.deliveryCents !== totals.deliveryCents || data.totalCents !== totals.totalCents) {
+        setCheckoutError('The demo receipt could not be verified. Your cart is safe; please try again.');
+        return;
+      }
+
+      // Avoid clearing newer cart edits if the drawer was closed during the request.
+      if (JSON.stringify(useCartStore.getState().items) !== JSON.stringify(items)) {
+        setCheckoutError('Your cart changed during checkout. Please review it and try again.');
         return;
       }
 
@@ -87,9 +113,12 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
       clearCart();
       setCheckoutReceipt(receipt);
       playCheckout();
-    } catch {
-      setCheckoutError('Network error while contacting demo checkout server.');
+    } catch (error) {
+      setCheckoutError(error instanceof Error && error.name === 'AbortError'
+        ? 'Checkout timed out. Please try again. Your cart is safe.'
+        : 'Unable to connect to demo checkout. Please try again. Your cart is safe.');
     } finally {
+      window.clearTimeout(timeout);
       setIsSubmitting(false);
     }
   };

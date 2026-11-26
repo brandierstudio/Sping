@@ -1,0 +1,130 @@
+const VALID_FLAVOURS = new Set(['rhubarb', 'passion', 'indigo', 'cucumber']);
+const SINGLE_PACK_PRICE_CENTS = 2400;
+const MIXED_PACK_PRICE_CENTS = 2600;
+const DEPOSIT_PER_CAN_CENTS = 15;
+const CANS_PER_PACK = 12;
+const DELIVERY_CENTS = 0;
+
+export default function checkout(req, res) {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      return res.status(405).json({ error: 'Use POST to submit a demo cart.' });
+    }
+    let body = req.body;
+    if (typeof body === 'string') {
+      if (body.length > 102400) return res.status(413).json({ error: 'Cart payload is too large.' });
+      try { body = JSON.parse(body); } catch { return res.status(400).json({ error: 'Invalid JSON cart.' }); }
+    }
+
+    if (!body || !Array.isArray(body.items) || body.items.length === 0) {
+      res.status(400).json({
+        error: 'Cart is empty. Add at least one 12-pack before checking out.',
+      });
+      return;
+    }
+
+    if (body.items.length > 50) {
+      res.status(400).json({
+        error: 'Too many line items in demo cart.',
+      });
+      return;
+    }
+
+    let subtotalCents = 0;
+    let totalPacks = 0;
+    const validatedItems = [];
+
+    for (const rawItem of body.items) {
+      if (!rawItem || typeof rawItem !== 'object') {
+        res.status(400).json({ error: 'Invalid cart item payload.' });
+        return;
+      }
+
+      const item = rawItem;
+      if (typeof item.id !== 'string' || item.id.trim().length === 0) {
+        res.status(400).json({ error: 'Each cart item requires a valid id.' });
+        return;
+      }
+
+      if (item.type !== 'single' && item.type !== 'mixed') {
+        res.status(400).json({ error: 'Invalid pack type. Must be "single" or "mixed".' });
+        return;
+      }
+
+      if (
+        typeof item.quantity !== 'number' ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 99
+      ) {
+        res.status(400).json({ error: 'Quantity must be an integer between 1 and 99.' });
+        return;
+      }
+
+      if (!Array.isArray(item.flavours) || item.flavours.length !== CANS_PER_PACK) {
+        res.status(400).json({
+          error: `Every pack must contain exactly ${CANS_PER_PACK} cans.`,
+        });
+        return;
+      }
+
+      for (const f of item.flavours) {
+        if (typeof f !== 'string' || !VALID_FLAVOURS.has(f)) {
+          res.status(400).json({ error: `Unknown flavour identifier: ${String(f)}` });
+          return;
+        }
+      }
+
+      if (item.type === 'single') {
+        const first = item.flavours[0];
+        if (!item.flavours.every((f) => f === first)) {
+          res.status(400).json({
+            error: 'Single-flavour packs must contain 12 cans of the same flavour.',
+          });
+          return;
+        }
+      }
+
+      const unitPriceCents =
+        item.type === 'mixed' ? MIXED_PACK_PRICE_CENTS : SINGLE_PACK_PRICE_CENTS;
+      const lineTotalCents = unitPriceCents * item.quantity;
+
+      subtotalCents += lineTotalCents;
+      totalPacks += item.quantity;
+
+      validatedItems.push({
+        id: item.id,
+        type: item.type,
+        flavours: item.flavours,
+        quantity: item.quantity,
+        unitPriceCents,
+        lineTotalCents,
+      });
+    }
+
+    const totalCans = totalPacks * CANS_PER_PACK;
+    const depositCents = totalCans * DEPOSIT_PER_CAN_CENTS;
+    const deliveryCents = DELIVERY_CENTS;
+    const totalCents = subtotalCents + depositCents + deliveryCents;
+
+    const now = new Date();
+    const randomCode = Math.floor(1000 + Math.random() * 9000);
+    const orderRef = `SPRIG-DEMO-${now.getFullYear()}-${randomCode}`;
+
+    res.status(200).json({
+      demo: true,
+      orderRef,
+      createdAt: now.toISOString(),
+      currency: 'EUR',
+      totalPacks,
+      totalCans,
+      subtotalCents,
+      depositCents,
+      deliveryCents,
+      totalCents,
+      items: validatedItems,
+      notice:
+        'Demo checkout completed. No real payment was collected and no physical order was dispatched.',
+    });
+}
