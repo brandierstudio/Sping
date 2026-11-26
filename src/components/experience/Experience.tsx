@@ -698,16 +698,27 @@ export const Experience: React.FC<ExperienceProps> = ({ introBridgeRef }) => {
     let heroFrameCount = 0;
     let wasLidFrame = engineRef.current.lidShowMode;
     // Images and studio packshots are progressive enhancements, not entry gates.
-    const refreshCurrentArt = () => {
+    const refreshCurrentArt = async () => {
+      // Rebuilding a 2048px canvas texture and uploading mipmaps during the
+      // opener can block both the GSAP clock and the first hero frame.
+      // Keep the current valid textures throughout the original choreography.
+      while (!isDisposed) {
+        const s = useExperienceStore.getState();
+        const openingBusy = s.introVisible && s.introPhase !== 'closed';
+        const motionBusy = s.isTransitioning || s.isDraggingCan || s.autoSpin ||
+          s.afterHoursActive || (!s.introVisible && engineRef.current.physics.entryPhase !== 'none');
+        if (!openingBusy && !motionBusy && document.visibilityState !== 'hidden') break;
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
+      }
       if (isDisposed) return;
       invalidateLabelTextureCache();
       const current = engineRef.current.currentRenderedFlavour;
       canRig.setFlavour(current, maxAnisotropy);
       lidRig.setFlavour(current, maxAnisotropy);
     };
-    const allLabelsReady = initialLabelReady.then(() => {
-      refreshCurrentArt();
-      return preloadAllLabelArt();
+    const allLabelsReady = initialLabelReady.then(async () => {
+      await refreshCurrentArt();
+      if (!isDisposed) await preloadAllLabelArt();
     }).then(refreshCurrentArt);
 
     const waitForQuiet = async (): Promise<boolean> => {

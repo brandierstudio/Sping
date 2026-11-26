@@ -343,7 +343,7 @@ export function useIntroController({
     const a = animRef.current;
     setIntroPhase('opening');
 
-    const tl = gsap.timeline({ paused: true });
+    const tl = gsap.timeline();
     timelineRef.current = tl;
 
     // 0.00 - 0.20s: Pull ring lifts around actual rivet stud (~68°), opposite nose presses scored panel
@@ -391,55 +391,86 @@ export function useIntroController({
       0.28,
     );
 
-    // Keep the lid visible until the hero handoff. No near-opaque white flash.
-    // Prep the same physical can and start its fall in the same callback as the stage switch.
-    tl.call(() => {
-      introBridgeRef.current?.prepareHeroAboveWater();
-    }, undefined, 0.32);
+    // 0.45s: Stage opened chosen-flavour hero can cleanly ABOVE water BEFORE revealing hero frame
+    tl.call(
+      () => {
+        introBridgeRef.current?.prepareHeroAboveWater();
+      },
+      undefined,
+      0.45,
+    );
 
-    tl.to(a, {
-      cameraReveal: 1,
-      logoOpacity: 0,
-      duration: 0.27,
-      ease: 'power2.inOut',
-      onStart: () => setIntroPhase('heroReveal'),
-      onUpdate: syncImperativeVisuals,
-    }, 0.32);
-
-    // The tiny optical highlight is independent of scene compilation; it never obscures the hero.
-    tl.to(a, {
-      veilOpacity: 0.13,
-      duration: 0.09,
-      ease: 'power1.out',
-      onUpdate: syncImperativeVisuals,
-    }, 0.37);
-    tl.to(a, {
-      veilOpacity: 0,
-      duration: 0.12,
-      ease: 'power1.out',
-      onUpdate: syncImperativeVisuals,
-    }, 0.46);
-
-    tl.call(() => {
-      // Explicitly clear any residual veil before the first visible hero draw.
-      a.veilOpacity = 0;
-      a.logoOpacity = 0;
-      syncImperativeVisuals();
-      if (veilRef.current) veilRef.current.style.visibility = 'hidden';
-      if (overlayRef.current) overlayRef.current.style.visibility = 'hidden';
-      const bridge = introBridgeRef.current;
-      if (!bridge?.isWebGLActive()) { finishIntro(true); return; }
-      setIntroPhase('falling');
-      bridge.startHeroEntryDrop({
-        onImpact: () => {
-          setIntroPhase('impact');
-          setUiVisible(true);
+    // 0.50 - 0.92s: Matched quaternion pullback/tilt + soft optical mist dissolve reveals hero stage
+    tl.to(
+      a,
+      {
+        cameraReveal: 1,
+        logoOpacity: 0,
+        duration: 0.42,
+        ease: 'power2.inOut',
+        onStart: () => {
+          setIntroPhase('heroReveal');
         },
-        onSettled: () => finishIntro(false),
-      });
-    }, undefined, 0.59);
-    tl.play(0);
-  }, [clearWatchdog, finishIntro, introBridgeRef, reducedMotion, setIntroPhase, setUiVisible, syncImperativeVisuals, veilRef, overlayRef]);
+        onUpdate: syncImperativeVisuals,
+      },
+      0.5,
+    );
+
+    tl.to(
+      a,
+      {
+        veilOpacity: 0.94,
+        duration: 0.24,
+        ease: 'power2.in',
+        onUpdate: syncImperativeVisuals,
+      },
+      0.62,
+    );
+
+    // 0.86s: Switch renderer cleanly to hero environment (chosen opened can poised ABOVE water)
+    tl.call(
+      () => {
+        introBridgeRef.current?.showHeroStage();
+      },
+      undefined,
+      0.86,
+    );
+
+    // 0.87 - 1.07s: Mist dissolves swiftly so visitor watches the chosen can drop downward once
+    tl.to(
+      a,
+      {
+        veilOpacity: 0,
+        duration: 0.2,
+        ease: 'power2.out',
+        onUpdate: syncImperativeVisuals,
+      },
+      0.87,
+    );
+
+    // 0.95s: Release physical gravity downward drop; water splash syncs to actual rim-water impact
+    tl.call(
+      () => {
+        setIntroPhase('falling');
+        introBridgeRef.current?.startHeroEntryDrop({
+          onImpact: () => {
+            setIntroPhase('impact');
+            window.setTimeout(() => {
+              if (!finishedRef.current) {
+                setIntroPhase('settling');
+                setUiVisible(true);
+              }
+            }, 120);
+          },
+          onSettled: () => {
+            finishIntro(false);
+          },
+        });
+      },
+      undefined,
+      0.95,
+    );
+  }, [clearWatchdog, finishIntro, introBridgeRef, reducedMotion, setIntroPhase, setUiVisible, syncImperativeVisuals]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
